@@ -45,8 +45,35 @@ para `ghcr.io/pu2wxp-hash` e `github.com/pu2wxp-hash/DeskcommCRM`:
 - `NAMESPACE_DESTE_REPO` em `tests/unit/_identidade-deste-repo.ts`;
 - o `LABEL org.opencontainers.image.source` dos 4 Dockerfiles.
 
-Fora disso, só este arquivo e os três workflows `.github/workflows/rkhl-*.yml`. Para
-conferir (troque `vX.Y.Z` pela versão do autor em que o `rkhl` está):
+Fora disso, só este arquivo, os três workflows `.github/workflows/rkhl-*.yml` e os
+recursos que o fork carrega **antes do autor lançar** (lista abaixo). Cada um entrou por
+cherry-pick dos commits de um PR aberto no autor, e sai daqui quando a release do autor que
+o contém chegar pelo sync.
+
+### Recursos que o fork adiantou (saem quando o autor lançar)
+
+- **Atalhos externos no menu** (PR no autor a partir do ramo `f2/atalhos-externos-no-menu`,
+  ainda não publicado; fragmento `.changes/atalhos-externos-no-menu.md`) — sai daqui quando o
+  autor lançar. Até 3 links da instalação no fim do menu lateral de todas as empresas,
+  cadastrados em `/admin/marca` (é por aqui que o atalho "RKHL SPY" entra). Arquivos:
+  `lib/branding/atalhos-do-menu.ts`, `lib/branding/atalhos-do-menu-leitura.ts` (+ teste),
+  `lib/branding/atalhos-contexto.tsx`, `app/actions/settings/updateAtalhosDoMenu.ts` (+ teste),
+  `app/admin/(protected)/marca/_atalhos-do-menu.tsx` e `page.tsx`, `app/app/layout.tsx`,
+  `components/shell/Sidebar.tsx`, `lib/i18n/atalhos-externos.ts` e `lib/i18n/dicionario.ts`,
+  `tests/e2e/atalhos-externos-no-menu.spec.ts` (e a linha dela em `.github/workflows/e2e.yml`),
+  `evidence/atalhos-externos/`, `docs/architecture/marca-propria.architecture.json`,
+  `docs/testing/user-journey-map.md` (J75) e o `mapa-da-interface.md` da skill de operação.
+
+  **No sync com a release do autor que contém o recurso:** resolver a favor da versão do
+  autor, tirar esta entrada daqui e **apagar `.changes/atalhos-externos-no-menu.md`** (o
+  fragmento não dá conflito e ficaria em silêncio, entrando de novo na nota da próxima versão
+  do fork). Conferência no PR de sync: `ls .changes/` não pode listar nenhum fragmento desta
+  seção. Se o formato da chave `APP_ATALHOS_DO_MENU` tiver mudado no autor, reconfigurar o
+  atalho em `/admin/marca` depois da atualização. Se o autor recusar ou reclassificar o
+  recurso, o fork mantém e a decisão fica escrita aqui.
+
+Para conferir (troque `vX.Y.Z` pela versão do autor em que o `rkhl` está). A saída lista o
+`RECADO_AO_FORK` de cima **e** os arquivos dos recursos adiantados; nada além deles:
 
 ```bash
 git fetch --no-tags https://github.com/melgarafael/DeskcommCRM.git "+refs/tags/vX.Y.Z:refs/autor/vX.Y.Z"
