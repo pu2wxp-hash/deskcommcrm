@@ -52,10 +52,10 @@ o contém chegar pelo sync.
 
 ### Recursos que o fork adiantou (saem quando o autor lançar)
 
-- **Atalhos externos no menu** (PR no autor a partir do ramo `f2/atalhos-externos-no-menu`,
-  ainda não publicado; fragmento `.changes/atalhos-externos-no-menu.md`) — sai daqui quando o
-  autor lançar. Até 3 links da instalação no fim do menu lateral de todas as empresas,
-  cadastrados em `/admin/marca` (é por aqui que o atalho "RKHL SPY" entra). Arquivos:
+- **Atalhos externos no menu** ([melgarafael/DeskcommCRM#5436](https://github.com/melgarafael/DeskcommCRM/pull/5436),
+  do ramo `f2/atalhos-externos-no-menu`; fragmento `.changes/atalhos-externos-no-menu.md`) — sai
+  daqui quando o autor lançar. Até 3 links da instalação no fim do menu lateral de todas as
+  empresas, cadastrados em `/admin/marca` (é por aqui que o atalho "RKHL SPY" entra). Arquivos:
   `lib/branding/atalhos-do-menu.ts`, `lib/branding/atalhos-do-menu-leitura.ts` (+ teste),
   `lib/branding/atalhos-contexto.tsx`, `app/actions/settings/updateAtalhosDoMenu.ts` (+ teste),
   `app/admin/(protected)/marca/_atalhos-do-menu.tsx` e `page.tsx`, `app/app/layout.tsx`,
