@@ -62,6 +62,14 @@ export const AUDIT_ACTIONS = [
   "lead.moved",
   "lead.won",
   "lead.lost",
+  /**
+   * #4191 — o negócio foi classificado como NÃO comercial, ou voltou a ser
+   * comercial. Ação própria, e não `lead.updated`: a decisão muda a
+   * elegibilidade do negócio em Radar e métricas, e quem audita precisa poder
+   * filtrar por ela sem ler metadata.
+   */
+  "lead.non_commercial",
+  "lead.non_commercial_reverted",
   "lead.bulk_action",
   // A importação de planilha (extração do PR #418). O GESTO é auditado além dos
   // N `lead.created`: "quem despejou 300 negócios neste funil, e quando" é a
@@ -153,6 +161,16 @@ export const AUDIT_ACTIONS = [
   // automático numa conversa não tinha rota e, portanto, não tinha ação de
   // auditoria. Desligar uma automação é decisão auditável tanto quanto religá-la.
   "conversation.ai_paused",
+  // #4517 — os pares POR TOKEN dos três comandos de conversa. Ação própria, e
+  // não a mesma da pessoa, porque o FATO é diferente: a integração pausa sem
+  // assumir a conversa, retoma sem soltar o dono e fecha sem a tela. `actorUserId`
+  // vem nulo e `actorApiTokenId` diz QUAL token — a pergunta "quem desligou o
+  // automático deste cliente?" tem de ter resposta nominal, não "foi o sistema".
+  "conversation.ai_paused_by_token",
+  "conversation.ai_resumed_by_token",
+  "conversation.closed_by_token",
+  "conversation.reopened",
+  "conversation.reopened_by_token",
   // Ligar a IA numa conversa que tem dono, sem soltar o dono (#3967), é decisão
   // auditável nos dois sentidos: quem ligou, em que conversa, e quando desligou.
   // O par existe para que "por que a IA falou nessa conversa que é minha?"
@@ -365,6 +383,9 @@ export const AUDIT_ACTIONS = [
   "channel.social_webhook_ressincronizado",
   "channel.ai_access_updated",
   "channel.acervo_updated",
+  // #4670: o interruptor "conversas novas criam negócio" do cartão da conexão.
+  // Por CONEXÃO — nunca da organização inteira.
+  "channel.negocio_da_conversa_updated",
   // A importação do histórico do número (#999): prévia, início, cancelamento e
   // retomada depois de erro (rotas), e o fim, concluída ou em erro (cron). A
   // rodada que só anda o cursor não audita.
@@ -1034,6 +1055,22 @@ export const AUDIT_ACTIONS = [
   "extension.update_failed",
   "extension.reverted",
   "extension.removed",
+  // O interruptor, por instalação, do módulo `connected` (spec 33, D8): ligar ou desligar sem
+  // desinstalar. `metadata.disabled` diz o sentido. Uma linha só, da instância: não há vínculo por
+  // organização a desligar.
+  "extension.switched",
+  // O segredo do módulo `connected` foi gerado de novo (spec 33, F2, tarefa 4): o módulo atual deixa de
+  // funcionar até receber o novo e os tokens vivos da instalação foram revogados. `metadata` leva só a
+  // contagem de organizações; o segredo, em claro ou cifrado, NUNCA entra na linha.
+  "extension.secret_rotated",
+  // A organização mudou as áreas do CRM que um módulo `connected` pode alcançar (spec 33, F3, tarefa 5).
+  // `metadata` leva a lista fechada de permissões `area.*` consentidas depois da mudança e a revisão do
+  // vínculo; nenhum dado pessoal, segredo ou token.
+  "extension.consent_changed",
+  // O módulo `connected` buscou um token curto (spec 33, F2, tarefa 5). Uma linha por busca bem-sucedida,
+  // na organização do par. `metadata` leva só o id da instalação e o slug do módulo; o texto do token e o
+  // hash NUNCA entram na linha.
+  "extension.token_issued",
   // Nome próprio, e não `extension.deactivated`: na auditoria da organização, "nós desligamos" e
   // "o responsável pela instalação removeu" precisam ser distinguíveis sem abrir os metadados.
   "extension.deactivated_by_removal",
@@ -1264,6 +1301,7 @@ export const AUDIT_ACTIONS = [
   // "Enviar vendas pelo canal da conversa" (doc 76, PR #1819): ligar faz o
   // valor da venda e o telefone do cliente saírem para o provedor do canal.
   "conversions.report_via_channel_updated",
+  "calls.block_incoming_updated",
   // "Deduzir a origem do site pelo horário do clique" (doc 259, PR #3906):
   // ligar faz a Origem passar a aceitar palpite, além de prova.
   "conversions.site_origin_by_click_time_updated",
@@ -1541,6 +1579,11 @@ export const AUDIT_ACTIONS = [
   // mesma razão do `ai.case_alert_settings_changed`: `api_audit_log` é
   // append-only e a cascata de LGPD não o alcança.
   "ai.case_alert_settings_removed",
+  // "Não enviar aviso de caso" por membro (#4989): quem ligou/desligou a marca
+  // que faz o aviso de caso PARAR numa pessoa. Código próprio pela mesma razão
+  // do `_removed`: a pergunta depois é outra ("quem calou os avisos desta
+  // fila?"), e o painel filtra por `action`. Só CONTAGENS, nunca ids.
+  "ai.case_alert_nao_avisar_changed",
   "lgpd.atestado_emitido",
   // A cadência do lembrete de caso parado (migration 0766): ligado, intervalo e
   // teto, escolhidos na Central por quem administra. Audita porque desligar
@@ -1708,6 +1751,11 @@ export const AUDIT_ACTIONS = [
   // A pessoa gravou as próprias abas da Inbox (#3313): a ordem da faixa e quais
   // ficam no menu "Mais". Metadata com a ordem, as visíveis e as ocultas.
   "user.inbox_tabs_updated",
+  // Venda registrada à mão num negócio (Vendas registradas): conta no painel de
+  // vendas pela DATA dela, em qualquer etapa. Metadata com lead, valor e data —
+  // nunca a observação, que é texto livre.
+  "venda.registrada",
+  "venda.apagada",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */
