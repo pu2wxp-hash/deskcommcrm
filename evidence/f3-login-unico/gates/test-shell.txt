@@ -1,0 +1,11 @@
+# pnpm test:shell
+  ✓ override mapeia a ligacao manual do GoTrue com default false (F3)
+  ✓ a chave da ligacao manual fica no servico auth (F3)
+  ✓ .env sem a chave: o GoTrue recebe false (F3)
+  ✓ .env com GOTRUE_SECURITY_MANUAL_LINKING_ENABLED=true: o GoTrue recebe true (F3)
+...
+ok: diretório inexistente reprova (rc 2)
+
+ok: 8 casos
+exit=0
+total de ✓: 2314; ✗: 0

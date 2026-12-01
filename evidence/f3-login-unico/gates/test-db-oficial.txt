@@ -1,0 +1,19 @@
+# pnpm test:db (oficial) — commit 6fc1954ae
+==> subindo pgvector/pgvector:pg15 como deskcomm-test-db-26704 (worktree /home/user/deskcommcrm, branch feat/f3-provedores-proprios)
+    ✓ publicado em 127.0.0.1:32776
+==> prelude: stubs mínimos do Supabase (roles, auth.uid(), extensions)
+==> conferindo que o banco efêmero é o do PRODUTO (antes do baseline)
+    ✓ definer nova nasce com grant direto a anon (armadilha do produto reproduzida)
+    ✓ tabela nova nasce com DELETE direto para anon, authenticated e service_role
+    ✓ sequence nova nasce com USAGE direto para anon, authenticated e service_role
+==> modo INSTALL: aplicando baseline.sql com ON_ERROR_STOP=1
+    ✓ install ok
+    ✓ molde de aplicação única: inv_baseline_uma_aplicacao
+==> modo UPDATE: re-aplicando baseline.sql COM ON_ERROR_STOP=1 (idempotência de verdade)
+    ✓ update ok (zero erro na re-aplicação)
+==> conferência de isolamento do update.sh (checkout, última release, v1.63.0)
+    ✓ update.sh deste checkout: 208 regras declaradas, todas no banco
+    ✓ update.sh da última release (v1.124.0): 208 regras declaradas, todas no banco
+  ✗ update.sh da v1.63.0 (sem filtro por tabela): não achei a conferência entre os marcadores em /tmp/deskcomm-update-sh.t6Zz2L/v1.63.0
+==> teardown: removendo container deskcomm-test-db-26704
+exit=1

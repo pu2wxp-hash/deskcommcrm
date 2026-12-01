@@ -36,7 +36,7 @@ vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({ auth: { admin: { customProviders: { listProviders: mocks.listProviders } } } }),
 }));
 vi.mock("@/lib/supabase/server", async (original) => ({
-  ...(await original<typeof import("@/lib/supabase/server")>()),
+  ...(await original<Record<string, unknown>>()),
   createClient: async () => ({ auth: { getUser: mocks.getUser } }),
 }));
 vi.mock("@/lib/ai/dispatcher/rate-limit", () => ({ checkRateLimit: mocks.rateLimit }));

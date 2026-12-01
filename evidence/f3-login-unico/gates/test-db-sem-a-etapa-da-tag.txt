@@ -1,0 +1,17 @@
+# cópia do harness sem conferir-isolamento-do-kit.sh (único diff: ROOT fixo e essa linha) — commit 6fc1954ae
+==> subindo pgvector/pgvector:pg15 como deskcomm-test-db-23047 (worktree /home/user/deskcommcrm, branch feat/f3-provedores-proprios)
+==> prelude: stubs mínimos do Supabase (roles, auth.uid(), extensions)
+==> conferindo que o banco efêmero é o do PRODUTO (antes do baseline)
+==> modo INSTALL: aplicando baseline.sql com ON_ERROR_STOP=1
+    ✓ install ok
+==> modo UPDATE: re-aplicando baseline.sql COM ON_ERROR_STOP=1 (idempotência de verdade)
+    ✓ update ok (zero erro na re-aplicação)
+==> conferência de isolamento do update.sh (checkout, última release, v1.63.0)
+    (PULADO nesta cópia: conferir-isolamento-do-kit.sh — o fork não tem a tag v1.63.0 do autor)
+==> banco `postgres` a partir do molde (o setupFile o recria a cada arquivo)
+==> invariantes: vitest (tests/invariants) — banco novo por ARQUIVO, ordem sorteada
+ Test Files  718 passed (718)
+      Tests  5988 passed | 1 expected fail | 1 skipped (5990)
+==> test:db verde
+==> teardown: removendo container deskcomm-test-db-23047
+exit=0
