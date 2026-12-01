@@ -1,0 +1,36 @@
+# pnpm exec playwright test --workers=1 <as 211 specs das partes 1–7 do e2e.yml> --reporter=list --trace off
+# worktree /home/user/deskcomm-e2e, commit 6fc1954ae; next build + next start; Supabase CLI local (baseline.sql); UM banco para as 7 partes (o CI usa um banco novo por parte)
+# Chromium 1243 com link simbólico para o build 1255 que o Playwright 1.65.1 pede
+
+  10 failed
+  15 skipped
+  12 did not run
+  586 passed (1.3h)
+exit=1
+
+## Reprovados
+✘  171 [chromium] › tests/e2e/conta-resend-da-organizacao.spec.ts:105:1 › admin conecta e recarrega sem segredo, confere DNS, envia por duas contas e desconecta (116ms)
+✘  179 [chromium] › tests/e2e/conversa-do-caso.spec.ts:229:3 › conversar com a IA que abriu o caso › a equipe pergunta, a resposta fica, e quem não pode ver não vê (1.0m)
+✘  189 [chromium] › tests/e2e/degradacao-silenciosa.spec.ts:117:3 › degradação silenciosa do tempo real › com a entrega morta, a tela avisa que pode estar desatualizada (18.0s)
+✘  199 [chromium] › tests/e2e/equipe-no-celular.spec.ts:142:3 › cuidar da equipe pelo celular › [P1] equipe, plantão, LGPD e etiquetas cabem a 390px e as ações ficam ao alcance (3.0s)
+✘  340 [chromium] › tests/e2e/jev-decisoes-rapidas.spec.ts:142:3 › Jev — decisões rápidas, pela tela › [P1] o admin acha o Jev, liga, e a primeira mensagem é medida por ele (51.5s)
+✘  425 [chromium] › tests/e2e/pipelines-gestao.spec.ts:97:3 › gestão de funis › cria funil com colunas, edita, e as recusas aparecem explicadas (8.3s)
+✘  442 [chromium] › tests/e2e/prospeccao-por-planilha.spec.ts:77:3 › Prospecção a partir da própria planilha (spec 30) › sem chave de busca: 5 linhas viram 3 empresas, 2 recusadas com a linha, campanha 'Planilha' (7.4s)
+✘  505 [chromium] › tests/e2e/queue-assign.spec.ts:84:3 › G5-03 — fila com posição + atribuição › conversa aparece na Fila com posição → worker atribui → move para Minhas (2.0s)
+✘  508 [chromium] › tests/e2e/rbac-roles.spec.ts:131:3 › rbac role matrix (spec 13 §4) › agent vê inbox e kanban (3.4s)
+✘  547 [chromium] › tests/e2e/vps-fresh-onboarding.spec.ts:146:3 › J1 — onboarding do dono numa instalação fresca › J1.2 senha errada → mensagem clara, sem stack (0ms)
+✘  621 [chromium] › tests/e2e/atender-pelo-celular.spec.ts:762:3 › documentos recebidos: rótulo e arquivo salvo (#2613) › XLSX/PDF preservam nome com acento e bytes; MIME-only tem rótulo legível (7.8s)
+
+## Leitura de cada reprovação (pela mensagem de erro; NÃO comparadas com o rkhl puro rodando as mesmas specs)
+Nenhuma reprova em tela ou rota tocada por este PR (login, signup, perfil, /auth/*, /admin/entrar-com-outro-sistema).
+Onde está escrito "provável", a causa é hipótese pela mensagem, não medida.
+- conta-resend-da-organizacao: `process.env.RESEND_BASE_URL` indefinido — o CI injeta o receptor 127.0.0.1:3997 na parte dela; aqui não.
+- vps-fresh-onboarding J1.2 (0 ms): a spec procura `dono@qa.local` e recusa mexer na org — esse dono vem do seed da parte própria dela, não do banco compartilhado.
+- queue-assign: 3 botões "Cliente Fila E2E" — sobras de specs anteriores no MESMO banco (o CI usa banco novo por parte).
+- pipelines-gestao: o primeiro funil da lista é "Pedidos" do seed do kanban, não o funil que a spec criou — estado acumulado.
+- prospeccao-por-planilha: contagem "3 entram · 2 ficam de fora" não apareceu — provável: empresas de specs anteriores no mesmo banco.
+- rbac-roles (agent vê inbox): axe `label-content-name-mismatch` no botão "Filtrar por tag" do inbox — provável: texto visível vindo de tag acumulada no banco; o inbox não é tocado por este PR.
+- atender-pelo-celular (download): `suggestedFilename()` = "download" — Chromium 1243 servindo pelo link do build 1255.
+- equipe-no-celular: botão "Editar horário" com 19,8 px de largura a 390 px — tela de equipe/plantão, não tocada.
+- conversa-do-caso / jev-decisoes-rapidas: provável: a resposta do dublê de IA esperada não é a primeira execução listada — execuções acumuladas no banco compartilhado.
+- degradacao-silenciosa: reprovou em 18 s; causa não investigada (tempo real, sem relação com auth).

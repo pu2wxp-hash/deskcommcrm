@@ -1,0 +1,16 @@
+# META_ADS_GRAPH_BASE_URL=http://127.0.0.1:3995 META_GRAPH_BASE_URL=http://127.0.0.1:9 WAHA_WEBHOOK_REQUIRE_SIGNATURE=true pnpm exec playwright test --workers=1 <as 13 specs da parte 8 do e2e.yml> --reporter=list --trace off
+# worktree /home/user/deskcomm-e2e, commit 6fc1954ae; MESMO banco das partes 1–7
+
+  3 failed
+  44 passed (5.7m)
+exit=1
+
+## Reprovados
+✘  21 [chromium] › tests/e2e/meta-lead-submitted-causal.spec.ts:609:3 › LeadSubmitted causal pelo webhook WAHA › CTWA assinado nasce e envia uma conversão com prova vinculada à mensagem (3.8s)
+✘  42 [chromium] › tests/e2e/autonomia-assistida.spec.ts:272:1 › testa sem enviar, pausa preserva publicação e duas aprovações entregam texto revisado sem silenciar assistência (138ms)
+✘  43 [chromium] › tests/e2e/autonomia-assistida.spec.ts:451:1 › pedido humano recupera o silêncio inicial e a aprovação mantém o veto de ritmo (99ms)
+
+## Leitura de cada reprovação (pela mensagem; não comparadas com o rkhl puro)
+- autonomia-assistida (2 casos, ~100 ms): `process.env.INTERNAL_AGENT_RUN_STUB` indefinido — o `e2e.yml` define `INTERNAL_AGENT_RUN_STUB: "true"` (linha 787); aqui não. Reprova antes de abrir qualquer tela.
+- meta-lead-submitted-causal (CTWA): a spec exige que a tabela de módulo `honorarios_contratos` NÃO exista no banco (espera 42P01/PGRST205) e ela existe — medido: `select to_regclass('public.honorarios_contratos')` → `honorarios_contratos` no banco local, provisionada por uma spec de módulo das partes 1–7 no mesmo banco. O CI usa banco novo por parte.
+Nenhuma passa por tela ou rota deste PR.
