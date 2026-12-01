@@ -46,6 +46,13 @@ export interface DestinoDoRetornoDoGoogle {
    */
   idioma?: string | null;
   fuso?: string | null;
+  /**
+   * PROVEDOR DE ENTRADA PRÓPRIO (F3 §5.4): o slug de `custom:<slug>`. Viaja só
+   * para a volta saber de QUEM é a volta — texto e auditoria; a volta o confere
+   * contra a lista (`provedorProprio`) e nunca confia nele para mais nada. Com
+   * provedor próprio o convite NÃO viaja (D5): quem chama não o passa.
+   */
+  provedor?: string | null;
 }
 
 /**
@@ -71,7 +78,11 @@ export function urlDeRetornoDoGoogle(
   const next = safeNext(destino.next, "/app");
   if (next !== "/app") url.searchParams.set("next", next);
 
-  const convite = destino.convite?.trim();
+  const provedor = destino.provedor?.trim();
+  if (provedor) url.searchParams.set("provedor", provedor);
+
+  // D5: convite não viaja por provedor próprio.
+  const convite = provedor ? "" : destino.convite?.trim();
   if (convite) url.searchParams.set("convite", convite);
 
   const pistas = pistasParaGuardar({ idioma: destino.idioma, fuso: destino.fuso });

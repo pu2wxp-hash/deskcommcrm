@@ -1756,6 +1756,17 @@ export const AUDIT_ACTIONS = [
   // nunca a observação, que é texto livre.
   "venda.registrada",
   "venda.apagada",
+  // PROVEDORES DE ENTRADA PRÓPRIOS (F3): "Entrar com <nome>" por um provedor OIDC
+  // cadastrado no GoTrue. Metadata leva o slug, o nome e o HOST do emissor —
+  // nunca o id do cliente, o segredo ou o texto de erro de terceiro sem teto.
+  /** A volta de um provedor próprio falhou (o do Google continua `auth.google_signin_failed`). */
+  "auth.oauth_signin_failed",
+  "platform.provedor_entrada_criado",
+  "platform.provedor_entrada_removido",
+  /** Perfil › Contas conectadas: o pedido de conexão (D4.2) foi gravado e a ida ao provedor, montada. */
+  "auth.conexao_de_conta_pedida",
+  /** Perfil › Contas conectadas: uma identidade foi desligada da conta. */
+  "auth.conta_desconectada",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

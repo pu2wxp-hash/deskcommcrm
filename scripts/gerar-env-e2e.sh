@@ -174,6 +174,12 @@ JEV_API_BASE_URL=http://127.0.0.1:3996
 # e do next start.
 COBRANCA_API_BASE_URL_TESTE=http://127.0.0.1:3995
 
+# Provedores de entrada próprios (F3, critério 208): \`simulado\` faz a
+# conferência do emissor responder "de pé" sem rede — a spec grava a linha do
+# provedor por SQL, com um emissor que não existe. Só vale com o app em
+# localhost (\`emissorSimuladoParaTeste\`); sem provedor cadastrado, não muda nada.
+PROVEDORES_PROPRIOS_EMISSOR_TESTE=simulado
+
 # Placeholders: 'next start' roda em NODE_ENV=production, e lib/env.ts exige
 # estas vars em produção. As specs não exercitam os serviços por trás delas.
 # Local e CI falham pelos mesmos motivos porque leem ESTE arquivo: o workflow

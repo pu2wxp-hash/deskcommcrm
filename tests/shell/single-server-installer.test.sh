@@ -118,6 +118,31 @@ check "override leva a chave oficial DISABLE_SIGNUP ao container auth" \
   grep -qF 'GOTRUE_DISABLE_SIGNUP: "${DISABLE_SIGNUP:-false}"' "$OVERRIDE"
 check "override reaproveita as conexoes do Auth com o Postgres (supabase/auth#2831)" \
   grep -qF 'GOTRUE_DB_MAX_IDLE_POOL_SIZE: "${GOTRUE_DB_MAX_IDLE_POOL_SIZE:-10}"' "$OVERRIDE"
+# F3: a ligação manual (Perfil › Contas conectadas) só existe com a chave do
+# GoTrue, e o default tem de ser o do próprio GoTrue (`false`) para um `.env`
+# antigo não mudar de comportamento ao atualizar.
+check "override mapeia a ligacao manual do GoTrue com default false (F3)" \
+  grep -qF 'GOTRUE_SECURITY_MANUAL_LINKING_ENABLED: "${GOTRUE_SECURITY_MANUAL_LINKING_ENABLED:-false}"' "$OVERRIDE"
+# Dentro do `environment:` do serviço `auth`, e não de outro serviço: o awk lê
+# de `  auth:` até o próximo serviço de dois espaços.
+check "a chave da ligacao manual fica no servico auth (F3)" \
+  test "$(awk '/^  auth:$/{dentro=1; next} /^  [a-z][a-z0-9_-]*:$/{dentro=0} dentro && /GOTRUE_SECURITY_MANUAL_LINKING_ENABLED:/{n++} END{print n+0}' "$OVERRIDE")" = 1
+# O valor que o compose entrega, interpolado de verdade, sem e com a chave no
+# `.env` — só quando há `docker compose` para interpolar.
+if docker compose version >/dev/null 2>&1; then
+  interpolado() {
+    local tmp; tmp="$(mktemp -d)"
+    printf 'services:\n  auth:\n    image: busybox\n' > "$tmp/base.yml"
+    awk '/^  auth:$/{dentro=1; print; next} /^  [a-z][a-z0-9_-]*:$/{dentro=0} dentro && /^    environment:$/{print; amb=1; next} dentro && amb && /GOTRUE_SECURITY_MANUAL_LINKING_ENABLED:/{print} /^services:$/{print}' "$OVERRIDE" > "$tmp/override.yml"
+    printf '%s' "$1" > "$tmp/.env"
+    (cd "$tmp" && docker compose --env-file .env -f base.yml -f override.yml config --format json 2>/dev/null) \
+      | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{process.stdout.write(String(JSON.parse(d).services.auth.environment.GOTRUE_SECURITY_MANUAL_LINKING_ENABLED))}catch{process.stdout.write("ERRO")}})'
+    rm -rf "$tmp"
+  }
+  check ".env sem a chave: o GoTrue recebe false (F3)" test "$(interpolado '')" = false
+  check ".env com GOTRUE_SECURITY_MANUAL_LINKING_ENABLED=true: o GoTrue recebe true (F3)" \
+    test "$(interpolado 'GOTRUE_SECURITY_MANUAL_LINKING_ENABLED=true')" = true
+fi
 
 if [[ "$FAILS" -ne 0 ]]; then
   printf '\n%d teste(s) falharam.\n' "$FAILS"

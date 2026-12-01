@@ -1,0 +1,57 @@
+==> subindo pgvector/pgvector:pg15 como deskcomm-test-db-10575 (worktree /home/user/deskcommcrm, branch feat/f3-provedores-proprios)
+    ✓ publicado em 127.0.0.1:32769
+==> prelude: stubs mínimos do Supabase (roles, auth.uid(), extensions)
+==> conferindo que o banco efêmero é o do PRODUTO (antes do baseline)
+    ✓ definer nova nasce com grant direto a anon (armadilha do produto reproduzida)
+    ✓ tabela nova nasce com DELETE direto para anon, authenticated e service_role
+    ✓ sequence nova nasce com USAGE direto para anon, authenticated e service_role
+==> modo INSTALL: aplicando baseline.sql com ON_ERROR_STOP=1
+ set_config 
+------------
+ 
+(1 row)
+
+psql:<stdin>:4899: WARNING:  wal_level is insufficient to publish logical changes
+HINT:  Set wal_level to "logical" before creating subscriptions.
+     set_config     
+--------------------
+ public, extensions
+(1 row)
+
+    ✓ install ok
+    ✓ molde de aplicação única: inv_baseline_uma_aplicacao
+==> modo UPDATE: re-aplicando baseline.sql COM ON_ERROR_STOP=1 (idempotência de verdade)
+ set_config 
+------------
+ 
+(1 row)
+
+     set_config     
+--------------------
+ public, extensions
+(1 row)
+
+    ✓ update ok (zero erro na re-aplicação)
+==> conferência de isolamento do update.sh (checkout, última release, v1.63.0)
+    (PULADO nesta cópia: conferir-isolamento-do-kit.sh — o fork não tem a tag v1.63.0 do autor)
+==> banco `postgres` a partir do molde (o setupFile o recria a cada arquivo)
+==> invariantes: vitest (tests/invariants) — banco novo por ARQUIVO, ordem sorteada
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.db.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.11 /home/user/deskcommcrm
+      Running tests with seed "1796142729518"
+
+psql:<stdin>:1: NOTICE:  database "inv_selfhost_prelude" does not exist, skipping
+psql:<stdin>:5017: WARNING:  wal_level is insufficient to publish logical changes
+HINT:  Set wal_level to "logical" before creating subscriptions.
+
+ Test Files  2 passed (2)
+      Tests  20 passed (20)
+   Start at  16:32:09
+   Duration  20.08s (transform 71ms, setup 933ms, import 83ms, tests 18.82s, environment 0ms)
+
+==> test:db verde
+==> teardown: removendo container deskcomm-test-db-10575
+exit=0

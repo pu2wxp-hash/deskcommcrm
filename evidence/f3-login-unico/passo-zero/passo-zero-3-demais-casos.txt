@@ -1,0 +1,50 @@
+## Caso 2 — pessoa nova (c@), sem conta no CRM
+1) /authorize      -> https://idp.example.com/authorize?provider-params…
+2) IdP /authorize  -> http://127.0.0.1:59999/callback?code=…&state=…
+3) GoTrue /callback -> http://localhost:3000/auth/callback?code=a4b0f510-4fb4-48d4-827b-3b0492b31883
+c@exemplo.test|custom:idp|f|t
+
+## Caso 3 — B com pedido de conexão válido
+1) /authorize      -> https://idp.example.com/authorize?provider-params…
+2) IdP /authorize  -> http://127.0.0.1:59999/callback?code=…&state=…
+3) GoTrue /callback -> http://localhost:3000/auth/callback?code=9d9e1ab2-834b-4245-a068-faa1779b1e10
+b@exemplo.test|custom:idp,email|t|t
+pedido usado_em preenchido|t
+
+## Caso 4 — admin da plataforma (d@), COM pedido válido
+antes:
+d@exemplo.test|email|t|t
+1) /authorize      -> https://idp.example.com/authorize?provider-params…
+2) IdP /authorize  -> http://127.0.0.1:59999/callback?code=…&state=…
+3) GoTrue /callback -> http://localhost:3000/auth/callback?error=server_error&error_code=unexpected_failure&error_description=Error+creating+identity#error=server_error&error_code=unexpected_failure&error_description=Error+creating+identity&sb=
+depois:
+d@exemplo.test|email|t|t
+pedido de D segue aberto|t
+
+## Caso 5 — conta com senha e e-mail NÃO confirmado (e@) — o caso em que o GoTrue apagaria a senha (external.go:407-417)
+antes:
+e@exemplo.test|email|t|f
+e@ users.updated_at|2026-12-01 16:25:22.190637+00
+1) /authorize      -> https://idp.example.com/authorize?provider-params…
+2) IdP /authorize  -> http://127.0.0.1:59999/callback?code=…&state=…
+3) GoTrue /callback -> http://localhost:3000/auth/callback?error=server_error&error_code=unexpected_failure&error_description=Error+creating+identity#error=server_error&error_code=unexpected_failure&error_description=Error+creating+identity&sb=
+depois:
+e@exemplo.test|email|t|f
+e@ users.updated_at|2026-12-01 16:25:22.190637+00
+
+## Caso 6 — inserção direta em auth.identities pelo papel do GoTrue (supabase_auth_admin)
+ERROR:  identidade_propria_recusada
+CONTEXT:  PL/pgSQL function public.fn_guarda_identidade_propria() line 20 at RAISE
+f|f|f
+
+## Estado final
+users|4
+identities|5
+identities custom:%|2
+flow_state com user_id|2
+B: identidades|custom:idp,email
+B: senha presente|true
+B: raw_app_meta_data|{"provider": "email", "providers": ["email", "custom:idp"]}
+B: raw_user_meta_data|{"aud": ["cliente-1"], "exp": 1796142621, "iat": 1796142321, "iss": "https://idp.example.com", "sub": "idp-b", "name": "Pessoa B", "email": "b@exemplo.test", "email_verified": true, "phone_verified": false}
+B: updated_at|2026-12-01 16:25:21.115237+00
+pedidos (abertos/usados)|1/1

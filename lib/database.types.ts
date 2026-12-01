@@ -12591,6 +12591,34 @@ export type Database = {
           },
         ];
       };
+      pedidos_de_conexao_de_conta: {
+        Row: {
+          created_at: string;
+          expira_em: string;
+          id: string;
+          provider: string;
+          usado_em: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          expira_em?: string;
+          id?: string;
+          provider: string;
+          usado_em?: string | null;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          expira_em?: string;
+          id?: string;
+          provider?: string;
+          usado_em?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       people: {
         Row: {
           created_at: string;

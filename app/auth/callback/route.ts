@@ -12,6 +12,7 @@ import { reconhecerDispositivoConfiavel } from "@/lib/auth/dispositivo-confiavel
 import { invalidarUsuario } from "@/lib/auth/cache-curto";
 import { audit } from "@/lib/audit";
 import { marcaDaSaida } from "@/lib/branding/saida";
+import { provedorProprio } from "@/lib/auth/provedores-proprios";
 import { env } from "@/lib/env";
 
 /**
@@ -76,8 +77,22 @@ export async function GET(request: NextRequest) {
   const url = request.nextUrl;
   const code = url.searchParams.get("code");
   const next = url.searchParams.get("next");
-  const convite = url.searchParams.get("convite");
   const requestId = request.headers.get("x-request-id");
+
+  // PROVEDOR DE ENTRADA PRÓPRIO (F3 §5.6). `provedor=<slug>` é posto na URL de
+  // retorno pela ida (`iniciarEntradaComProvedor`) e serve SÓ para texto e
+  // auditoria: é conferido contra a lista, e fora dela a tela diz o texto
+  // genérico. A cadeia abaixo é a mesma do Google — a sessão vem do `code`
+  // assinado pelo GoTrue, nunca deste parâmetro.
+  const provedorPedido = url.searchParams.get("provedor");
+  const ehProprio = provedorPedido !== null;
+  const provedor = ehProprio ? await provedorProprio(provedorPedido) : null;
+  const provedorDaAuditoria = !ehProprio ? "google" : provedor ? `custom:${provedor.slug}` : "custom";
+  const acaoDaFalha = ehProprio ? "auth.oauth_signin_failed" : "auth.google_signin_failed";
+  const sufixoDoProvedor = provedor ? `&provedor=${encodeURIComponent(provedor.slug)}` : "";
+  const erroDaEntrada = ehProprio ? `entrada_com_provedor${sufixoDoProvedor}` : "entrada_com_google";
+  // D5: convite não viaja por provedor próprio — nem forjado na URL.
+  const convite = ehProprio ? null : url.searchParams.get("convite");
 
   // NUNCA usar url.origin aqui: é derivado do header Host, que o proxy/container
   // pode entregar como o bind interno (ex.: 0.0.0.0:3000) em vez do domínio
@@ -112,12 +127,23 @@ export async function GET(request: NextRequest) {
   // nada; a tela de login diz o que aconteceu, e o rastro não recebe a escrita
   // ilimitada.
   const erroDoProvedor = url.searchParams.get("error");
+  if (erroDoProvedor && ehProprio) {
+    // As três recusas da volta de um provedor próprio (F3 §5.6), mesma regra
+    // de não auditar ramo anônimo. `server_error` é o que a trava do banco
+    // (migration 9510, D4.1) devolve quando a conta já existia sem pedido de
+    // conexão — a tela explica a D4.4 em vez de "tente de novo".
+    const codigoDoErro = url.searchParams.get("error_code");
+    if (codigoDoErro === "bad_oauth_state") return redirectTo(`/login?error=volte_e_clique${sufixoDoProvedor}`);
+    if (erroDoProvedor === "access_denied") return redirectTo(`/login?error=entrada_cancelada${sufixoDoProvedor}`);
+    if (erroDoProvedor === "server_error") return redirectTo(`/login?error=provedor_recusou${sufixoDoProvedor}`);
+    return redirectTo(`/login?error=${erroDaEntrada}`);
+  }
   if (erroDoProvedor) {
     return redirectTo("/login?error=entrada_com_google_cancelada");
   }
 
   if (!code) {
-    return redirectTo("/login?error=entrada_com_google");
+    return redirectTo(`/login?error=${erroDaEntrada}`);
   }
 
   // O cliente de sempre (jar Strict): o verificador já viajou até aqui, e é este
@@ -127,16 +153,17 @@ export async function GET(request: NextRequest) {
 
   if (error || !data?.user) {
     await audit({
-      action: "auth.google_signin_failed",
+      action: acaoDaFalha,
       metadata: {
         motivo: "troca_do_code_falhou",
+        provider: provedorDaAuditoria,
         // Texto de terceiro indo para uma tabela append-only: teto explícito, em
         // vez de confiar no tamanho que o provedor decidir mandar.
         reason: (error?.message ?? "no_user").slice(0, 200),
       },
       requestId,
     });
-    return redirectTo("/login?error=entrada_com_google");
+    return redirectTo(`/login?error=${erroDaEntrada}`);
   }
 
   const usuario = data.user;
@@ -180,22 +207,23 @@ export async function GET(request: NextRequest) {
     organizacaoId = await vinculoAtivo(usuario.id);
   } catch (e) {
     await audit({
-      action: "auth.google_signin_failed",
+      action: acaoDaFalha,
       actorUserId: usuario.id,
       metadata: {
         motivo: "leitura_do_vinculo_falhou",
+        provider: provedorDaAuditoria,
         reason: e instanceof Error ? e.message.slice(0, 200) : "erro_desconhecido",
       },
       requestId,
     });
-    return redirectTo("/login?error=entrada_com_google");
+    return redirectTo(`/login?error=${erroDaEntrada}`);
   }
 
   if (organizacaoId) {
     await audit({
       action: "auth.login_success",
       actorUserId: usuario.id,
-      metadata: { provider: "google" },
+      metadata: { provider: provedorDaAuditoria },
       requestId,
     });
     // ENTRADA: o destino é `/app` (ou o `next` pedido) — tela COM sessão, logo
@@ -220,7 +248,7 @@ export async function GET(request: NextRequest) {
     await audit({
       action: "auth.signup_provision_recusado",
       actorUserId: usuario.id,
-      metadata: { motivo: "acesso_revogado", provider: "google" },
+      metadata: { motivo: "acesso_revogado", provider: provedorDaAuditoria },
       requestId,
     });
     return redirectTo("/login?error=acesso_revogado");
@@ -235,7 +263,7 @@ export async function GET(request: NextRequest) {
     await audit({
       action: "auth.signup_provision_recusado",
       actorUserId: usuario.id,
-      metadata: { motivo: decisao.motivo, provider: "google" },
+      metadata: { motivo: decisao.motivo, provider: provedorDaAuditoria },
       requestId,
     });
     return redirectTo("/login?error=convite_invalido");
@@ -263,7 +291,7 @@ export async function GET(request: NextRequest) {
     await audit({
       action: "auth.signup_provision_recusado",
       actorUserId: usuario.id,
-      metadata: { motivo: "somente_convite", provider: "google" },
+      metadata: { motivo: "somente_convite", provider: provedorDaAuditoria },
       requestId,
     });
     return redirectTo("/login?error=cadastro_por_convite");
@@ -293,7 +321,7 @@ export async function GET(request: NextRequest) {
     await audit({
       action: "auth.signup_provision_failed",
       actorUserId: usuario.id,
-      metadata: { reason: e instanceof Error ? e.message : String(e), provider: "google" },
+      metadata: { reason: e instanceof Error ? e.message : String(e), provider: provedorDaAuditoria },
       requestId,
     });
     // A sessão JÁ está firmada. Mandar para `/login` deixava a pessoa logada e
@@ -304,7 +332,7 @@ export async function GET(request: NextRequest) {
   void audit({
     action: "auth.signup_confirmed",
     actorUserId: usuario.id,
-    metadata: { provider: "google" },
+    metadata: { provider: provedorDaAuditoria },
     requestId,
   });
 

@@ -141,6 +141,8 @@ export {
   CaretRight,
   ArrowRight,
   SignOut,
+  // F3: "Entrar com outro sistema" (admin)
+  SignIn,
   WebhooksLogo,
   PuzzlePiece,
   UploadSimple,

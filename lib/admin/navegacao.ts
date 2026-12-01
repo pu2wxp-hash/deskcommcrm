@@ -35,6 +35,7 @@ import {
   Receipt,
   Scales,
   ShieldCheck,
+  SignIn,
   Stack,
   Users,
   Warning,
@@ -191,6 +192,13 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
     description: "Quem pode criar conta nesta instalação",
     group: "plataforma",
     icon: Key,
+  },
+  {
+    href: "/admin/entrar-com-outro-sistema",
+    label: "Entrar com outro sistema",
+    description: "Login único: o botão \"Entrar com\" de um provedor OpenID Connect (OIDC) próprio",
+    group: "plataforma",
+    icon: SignIn,
   },
   {
     href: "/admin/configuracao",

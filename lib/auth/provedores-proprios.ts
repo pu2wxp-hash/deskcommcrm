@@ -136,6 +136,33 @@ export async function provedorProprio(slug: string | null | undefined): Promise<
   return (await lerComMemoria()).find((p) => p.slug === slug) ?? null;
 }
 
+/** Uma linha da lista de `/admin/entrar-com-outro-sistema`. Sem `client_id` nem segredo. */
+export interface ProvedorDoAdmin {
+  identificador: string;
+  nome: string;
+  emissor: string;
+}
+
+/**
+ * A lista que a tela de ADMIN mostra: fresca (sem memória — quem acabou de criar
+ * quer ver), com o emissor (o admin é quem o cadastrou). `null` = não deu para
+ * ler, e a tela diz isso em vez de mostrar "nenhum".
+ */
+export async function provedoresDoAdmin(): Promise<ProvedorDoAdmin[] | null> {
+  try {
+    return (await lerDoGoTrue()).map((p) => ({
+      identificador: `${PREFIXO_DO_PROVEDOR}${p.slug}`,
+      nome: p.nome,
+      emissor: p.emissor,
+    }));
+  } catch (erro) {
+    logger.warn("provedores_proprios.leitura_do_admin_falhou", {
+      erro: erro instanceof Error ? erro.message.slice(0, 200) : String(erro).slice(0, 200),
+    });
+    return null;
+  }
+}
+
 /** As actions de `/admin` chamam depois de criar ou remover. */
 export function invalidarProvedoresProprios(): void {
   const global = globalThis as EstadoGlobal;

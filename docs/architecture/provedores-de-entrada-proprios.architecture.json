@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Provedores de entrada próprios",
+    "subtitle": "\"Entrar com <nome>\" por OIDC no GoTrue; a ligação a conta existente é decidida no banco (F3)",
+    "output": "provedores-de-entrada-proprios.html",
+    "quality_profile": "standard"
+  },
+  "lanes": [
+    { "id": "humano", "label": "Pessoa" },
+    { "id": "app", "label": "App" },
+    { "id": "gotrue", "label": "GoTrue" },
+    { "id": "db", "label": "Banco" }
+  ],
+  "mainPath": ["admin", "cadastro", "provedores", "lista", "botao", "ida", "authorize", "trava", "volta"],
+  "nodes": [
+    { "id": "admin", "lane": "humano", "col": 0, "type": "ui", "label": "/admin/entrar-com-outro-sistema", "sublabel": "porta em lib/admin/navegacao.ts; nome, custom:<slug>, emissor https público, id e segredo" },
+    { "id": "cadastro", "lane": "app", "col": 1, "type": "service", "label": "adicionarProvedorDeEntrada / removerProvedorDeEntrada", "sublabel": "escritaDeAdminOuRecusa + recusa em suporte; Zod; audita platform.provedor_entrada_*; invalida a memória" },
+    { "id": "provedores", "lane": "gotrue", "col": 2, "type": "service", "label": "/admin/custom-providers", "sublabel": "auth.custom_oauth_providers; descoberta em cache por 1 h" },
+    { "id": "lista", "lane": "app", "col": 3, "type": "service", "label": "lib/auth/provedores-proprios.ts", "sublabel": "listProviders: {slug,nome} para a tela, emissor só no servidor; 60 s; 3 s; falha → [] e log" },
+    { "id": "botao", "lane": "humano", "col": 4, "type": "ui", "label": "/login · /signup sem convite · /auth/entrar/[slug]", "sublabel": "EntrarComProvedores; clique único com ponte para chegada de outro site" },
+    { "id": "ida", "lane": "app", "col": 5, "type": "service", "label": "iniciarEntradaComProvedor", "sublabel": "slug na lista → emissor de pé (2 s, ok por 30 s) → signInWithOAuth custom:<slug>, PKCE em cookie Lax" },
+    { "id": "authorize", "lane": "gotrue", "col": 6, "type": "service", "label": "/authorize → provedor → /callback", "sublabel": "liga identidade nova a conta com o mesmo e-mail, dentro da transação" },
+    { "id": "trava", "lane": "db", "col": 7, "type": "database", "label": "trg_guarda_identidade_propria (auth.identities)", "sublabel": "BEFORE INSERT custom:%: admin da plataforma sempre recusa; conta com outra identidade só com pedido válido (consome)" },
+    { "id": "pedidos", "lane": "db", "col": 6, "type": "database", "label": "pedidos_de_conexao_de_conta", "sublabel": "5 min, uso único; a sessão só INSERE o próprio (RLS); limpeza a cada pedido novo" },
+    { "id": "perfil", "lane": "humano", "col": 5, "type": "ui", "label": "Perfil › Contas conectadas", "sublabel": "Conectar <nome> (pedido + linkIdentity) · Desconectar com outra forma de entrar" },
+    { "id": "volta", "lane": "app", "col": 8, "type": "service", "label": "/auth/callback?provedor=<slug>", "sublabel": "server_error → mensagem D4.4; bad_oauth_state; access_denied; MFA; modo de cadastro; audita auth.login_success / auth.oauth_signin_failed" },
+    { "id": "auditoria", "lane": "db", "col": 9, "type": "database", "label": "api_audit_log", "sublabel": "provedor_entrada_criado/removido, conexao_de_conta_pedida, conta_desconectada, oauth_signin_failed" }
+  ],
+  "edges": [
+    { "from": "admin", "to": "cadastro" },
+    { "from": "cadastro", "to": "provedores" },
+    { "from": "cadastro", "to": "lista" },
+    { "from": "cadastro", "to": "auditoria" },
+    { "from": "lista", "to": "provedores" },
+    { "from": "botao", "to": "lista" },
+    { "from": "botao", "to": "ida" },
+    { "from": "ida", "to": "authorize" },
+    { "from": "authorize", "to": "trava" },
+    { "from": "trava", "to": "pedidos" },
+    { "from": "perfil", "to": "pedidos" },
+    { "from": "perfil", "to": "authorize" },
+    { "from": "authorize", "to": "volta" },
+    { "from": "volta", "to": "auditoria" },
+    { "from": "volta", "to": "botao" }
+  ]
+}

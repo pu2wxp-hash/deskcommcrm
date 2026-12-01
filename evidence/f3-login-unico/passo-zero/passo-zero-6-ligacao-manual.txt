@@ -1,0 +1,15 @@
+## Ligação MANUAL (Perfil › Contas conectadas › Conectar), GOTRUE_SECURITY_MANUAL_LINKING_ENABLED=true
+### H: sessão por senha, SEM pedido (o e-mail no IdP é OUTRO — a ligação manual não exige e-mail igual)
+sessão por senha: user b09e1b67-9e7f-4b08-b536-327e00d25384
+1) /user/identities/authorize -> https://idp.example.com/authorize
+2) IdP /authorize -> http://127.0.0.1:59999/callback?code=…
+3) GoTrue /callback -> http://localhost:3000/auth/callback?error=server_error&error_code=unexpected_failure&error_description=Error+creating+identity
+H identidades|email
+### H: sessão por senha, COM pedido gravado pela sessão
+sessão por senha: user b09e1b67-9e7f-4b08-b536-327e00d25384
+pedido gravado pela sessão
+1) /user/identities/authorize -> https://idp.example.com/authorize
+2) IdP /authorize -> http://127.0.0.1:59999/callback?code=…
+3) GoTrue /callback -> http://localhost:3000/auth/callback?code=93f7fd09-f273-4721-a773-e8580f4787da
+H identidades|custom:idp,email
+H pedidos usados/total|1/1

@@ -105,6 +105,17 @@ services:
       GOTRUE_DB_MAX_IDLE_POOL_SIZE: "${GOTRUE_DB_MAX_IDLE_POOL_SIZE:-10}"
       GOTRUE_DB_CONN_MAX_IDLE_TIME: "${GOTRUE_DB_CONN_MAX_IDLE_TIME:-5m}"
 
+      # F3 (provedores de entrada próprios, migration 9510) — a LIGAÇÃO MANUAL
+      # de identidades: Perfil › Contas conectadas › "Conectar <nome>" chama
+      # `linkIdentity` (GET /user/identities/authorize) e "Desconectar" chama
+      # `DELETE /user/identities`, e o GoTrue só aceita os dois com esta chave.
+      # O compose oficial não a mapeia (medido na ref pinada). Default `false` =
+      # o padrão do próprio GoTrue, então um `.env` antigo não muda nada: sem
+      # ela, a tela diz "A instalação não permite conectar contas". Quem liga
+      # grava `GOTRUE_SECURITY_MANUAL_LINKING_ENABLED=true` no `.env` do
+      # Supabase e recria o auth (`docker compose up -d --no-deps auth`).
+      GOTRUE_SECURITY_MANUAL_LINKING_ENABLED: "${GOTRUE_SECURITY_MANUAL_LINKING_ENABLED:-false}"
+
     # O Auth busca os modelos no app. No modo single-server, o app está na
     # rede privada `deskcomm_private`; sem esta ligação, a URL pública pode
     # dar timeout quando a VPS usa Traefik externo (hairpin inexistente).
