@@ -4806,8 +4806,8 @@ evidência em `evidence/f3-login-unico/`. A ponta a ponta com o provedor de verd
 
 | # | Jornada | Status |
 |---|---|---|
-| J76.1 | Com um provedor cadastrado, `/login` mostra "Entrar com <nome>" e o clique leva ao `/auth/v1/authorize` com `provider=custom:<slug>`, `code_challenge` e a volta em `/auth/callback?provedor=<slug>` | **NÃO EXECUTADO** |
-| J76.2 | O botão não aparece no `/signup` com convite nem no `/login` que leva a um convite | **NÃO EXECUTADO** |
-| J76.3 | O clique único `/auth/entrar/<slug>` leva ao mesmo `/authorize`; slug desconhecido é 404 | **NÃO EXECUTADO** |
-| J76.4 | Perfil › Contas conectadas mostra "E-mail e senha" e "Conectar <nome>"; sem a ligação manual no GoTrue, o clique diz "A instalação não permite conectar contas." | **NÃO EXECUTADO** |
-| J76.5 | O dono vê o provedor e o endereço de volta; o formulário recusa emissor `http://` sem gravar; "Remover" (com confirmação) tira o botão de `/login` na hora | **NÃO EXECUTADO** |
+| J76.1 | Com um provedor cadastrado, `/login` mostra "Entrar com <nome>" e o clique leva ao `/auth/v1/authorize` com `provider=custom:<slug>`, `code_challenge` e a volta em `/auth/callback?provedor=<slug>` | **PASS** — local, 01/12/2026 (`provedores-de-entrada-proprios.spec.ts` C1+C3; o `/authorize` interceptado no navegador). Evidência: `evidence/f3-login-unico/1-login-com-o-botao.png` |
+| J76.2 | O botão não aparece no `/signup` com convite nem no `/login` que leva a um convite | **PASS** — mesma spec, C2. Evidência: `evidence/f3-login-unico/2-signup-com-convite-sem-o-botao.png` |
+| J76.3 | O clique único `/auth/entrar/<slug>` leva ao mesmo `/authorize`; slug desconhecido é 404 | **PASS** — mesma spec, C4: a resposta da rota é lida sem seguir o redirect (o Playwright não intercepta o destino de redirect feito pelo servidor); chegada de fora recebe a ponte |
+| J76.4 | Perfil › Contas conectadas mostra "E-mail e senha" e "Conectar <nome>"; sem a ligação manual no GoTrue, o clique diz "A instalação não permite conectar contas." | **PASS** — mesma spec, C6 (o pedido de conexão fica gravado). Evidência: `evidence/f3-login-unico/3-perfil-contas-conectadas.png` |
+| J76.5 | O dono vê o provedor e o endereço de volta; o formulário recusa emissor `http://` sem gravar; "Remover" (com confirmação) tira o botão de `/login` na hora | **PASS** — mesma spec, C5. Evidência: `evidence/f3-login-unico/4-admin-entrar-com-outro-sistema.png`, `evidence/f3-login-unico/5-admin-recusa-http.png` |

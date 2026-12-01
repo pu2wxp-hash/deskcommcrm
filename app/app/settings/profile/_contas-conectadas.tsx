@@ -59,7 +59,7 @@ export function ContasConectadas({ identidades, provedores, adminDaPlataforma }:
   const recusar = (erro: string) => toast.error(t(MENSAGENS[erro] ?? "Não foi possível concluir agora. Tente de novo em instantes."));
 
   return (
-    <Card className="flex flex-col gap-3 p-4" data-testid="contas-conectadas">
+    <Card className="flex max-w-xl flex-col gap-3 p-6" data-testid="contas-conectadas">
       <div>
         <h2 className="text-base font-semibold">{t("Contas conectadas")}</h2>
         <p className="text-sm text-muted-foreground">{t("As formas de entrar nesta conta.")}</p>

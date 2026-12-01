@@ -28,10 +28,11 @@
  * de supor a memória vazia. A remoção do fim é pela TELA (a action invalida a
  * memória), para a spec seguinte não ver o botão.
  *
- * Pré-requisito: `.e2e-creds.json` (scripts/seed-e2e-credentials.ts), com o
- * `e2e-dono` promovido a `platform_admins`.
+ * Pré-requisito: `.e2e-creds.json` (scripts/seed-e2e-credentials.ts); o
+ * `beforeAll` promove o `e2e-dono` a `platform_admins` (seed-e2e-system-update).
  */
-import { randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { createHmac, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import * as path from "node:path";
 
@@ -62,6 +63,10 @@ let creds = lerCreds();
 test.describe.configure({ mode: "serial", timeout: 240_000 });
 
 test.beforeAll(async () => {
+  // Promove o `e2e-dono` a platform admin (idempotente) — a spec não depende de
+  // uma vizinha ter rodado antes, como `email-da-instalacao-pela-tela.spec.ts`.
+  execFileSync("npx", ["tsx", "scripts/seed-e2e-system-update.ts"], { stdio: "inherit" });
+  creds = lerCreds();
   await afirmarDonoDoServidor(creds.users.dono!.email);
   await pool.query(
     `insert into auth.custom_oauth_providers (provider_type, identifier, name, client_id, client_secret, issuer, scopes)
@@ -96,6 +101,19 @@ test.afterAll(async () => {
   if (orgDaPessoa) await db.from("organizations").delete().eq("id", orgDaPessoa);
   if (pessoa.id) await db.auth.admin.deleteUser(pessoa.id);
 });
+
+/**
+ * O mesmo token que o convite real emite (`lib/auth/invite-token.ts`:
+ * `<base64url(JSON)>.<base64url(HMAC-SHA256)>`, segredo INVITE_TOKEN_SECRET →
+ * INTERNAL_SECRET do `.env.e2e`). Assinado aqui porque o módulo do app importa
+ * `@/lib/navigation/interface`, e o carregador do Playwright não resolve o `@/`
+ * aninhado (medido: "Cannot find module '@/lib/navigation/interface'").
+ */
+function conviteAssinado(payload: Record<string, unknown>): string {
+  const segredo = process.env.INVITE_TOKEN_SECRET ?? process.env.INTERNAL_SECRET ?? "dev-fallback";
+  const corpo = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  return `${corpo}.${createHmac("sha256", segredo).update(corpo).digest("base64url")}`;
+}
 
 const botaoDoProvedor = (page: Page) => page.getByTestId(`entrar-com-provedor-${SLUG}`);
 
@@ -145,8 +163,7 @@ test("C2: o botão NÃO aparece no /signup com convite, nem no /login que leva a
   esperarARevelacaoNasCargas(page);
   await loginComOBotao(page);
 
-  const { signInviteToken } = await import("@/lib/auth/invite-token");
-  const token = signInviteToken({
+  const token = conviteAssinado({
     invite_id: randomUUID(),
     email: `f3-convidado-${randomUUID().slice(0, 8)}@qa.local`,
     organization_id: orgDaPessoa,
@@ -169,13 +186,23 @@ test("C2: o botão NÃO aparece no /signup com convite, nem no /login que leva a
   await expect(botaoDoProvedor(page)).toHaveCount(google);
 });
 
-test("C4: o clique único /auth/entrar/<slug> leva ao mesmo /authorize; slug desconhecido é 404", async ({ page }) => {
+test("C4: o clique único /auth/entrar/<slug> responde 307 ao mesmo /authorize (ponte para chegada de fora); slug desconhecido é 404", async ({ page }) => {
   esperarARevelacaoNasCargas(page);
   await loginComOBotao(page);
-  const pedida = await capturarAuthorize(page);
-  await page.goto(`/auth/entrar/${SLUG}`);
-  await expect(page.getByText("authorize interceptado")).toBeVisible({ timeout: 30_000 });
-  conferirAuthorize(pedida());
+  // O Playwright não intercepta o destino de um redirect feito pelo SERVIDOR
+  // (medido: a navegação chegou ao GoTrue local, que recusou o emissor fictício).
+  // Então a resposta da rota é lida sem seguir o redirect, pelo cliente HTTP do
+  // próprio contexto do navegador (mesmos cookies).
+  const mesmoSite = await page.request.get(`/auth/entrar/${SLUG}`, { maxRedirects: 0 });
+  expect(mesmoSite.status()).toBe(307);
+  conferirAuthorize(new URL(mesmoSite.headers()["location"]!));
+
+  const deFora = await page.request.get(`/auth/entrar/${SLUG}`, {
+    maxRedirects: 0,
+    headers: { "sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate" },
+  });
+  expect(deFora.status()).toBe(200);
+  expect(await deFora.text()).toContain(`window.location.replace("/auth/entrar/${SLUG}")`);
 
   const desconhecido = await page.request.get("/auth/entrar/nao-existe-mesmo", { maxRedirects: 0 });
   expect(desconhecido.status()).toBe(404);
