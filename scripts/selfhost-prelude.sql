@@ -70,6 +70,23 @@ create table if not exists auth.users (
 );
 alter table auth.users add column if not exists raw_user_meta_data jsonb not null default '{}'::jsonb;
 
+-- Stub de auth.identities (F3, migration 9510): o baseline põe um gatilho
+-- BEFORE INSERT nela. As colunas são as do GoTrue v2.196.0 (medidas com `\d`
+-- no passo zero, evidence/f3-login-unico/passo-zero/).
+create table if not exists auth.identities (
+  id uuid primary key default gen_random_uuid(),
+  provider_id text not null,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  identity_data jsonb not null,
+  provider text not null,
+  last_sign_in_at timestamptz,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now(),
+  email text generated always as (lower(identity_data ->> 'email')) stored,
+  constraint identities_provider_id_provider_unique unique (provider_id, provider)
+);
+
+
 -- Contrato Supabase usado pelo suporte: sessão é do Auth, nunca do produto.
 create table if not exists auth.sessions (
  id uuid primary key, user_id uuid not null references auth.users(id),

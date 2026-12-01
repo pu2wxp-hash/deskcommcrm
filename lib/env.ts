@@ -373,6 +373,11 @@ const schema = z.object({
   // só a aceita em loopback E com o próprio app em loopback: numa VPS ela é
   // ignorada, com log. Vazio = as URLs oficiais do provedor.
   COBRANCA_API_BASE_URL_TESTE: z.string().optional().default(""),
+  // Só para o e2e da F3 (critério 208): `simulado` faz a conferência do emissor
+  // de um provedor de entrada próprio responder "de pé" sem ir à rede. Quem lê é
+  // `emissorSimuladoParaTeste()` (lib/auth/provedores-proprios.ts), que só a aceita
+  // com o próprio app em loopback: numa VPS ela é ignorada. Vazio = confere de verdade.
+  PROVEDORES_PROPRIOS_EMISSOR_TESTE: z.string().optional().default(""),
   // Destinos internos que o DONO DA INSTALAÇÃO autoriza (decisão 22-d, #1004):
   // IPv4 e faixas CIDR IPv4 que a saída pode alcançar mesmo sendo rede interna,
   // e só para destinos que a própria INSTALAÇÃO configura (nunca o endereço que
