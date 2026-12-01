@@ -1,0 +1,18 @@
+# pnpm gov:verify — commit 1561709d7 (código final; depois só mudou a POSIÇÃO de um bloco no baseline.sql,
+# e os 198 unitários que leem o baseline rodaram de novo: só as mesmas falhas da base)
+
+typecheck: ok (sem 'error TS')
+lint: ✖ 834 problems (0 errors, 834 warnings) (nenhum nos arquivos deste PR)
+lint-channels: ok (60 arquivos de dívida conhecida, nenhum novo)
+lint-role-rank: ok (nenhum ROLE_RANK[ fora de lib/auth/ em app/api)
+
+test:unit:
+Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |cercas| tests/unit/gatilho-dos-jobs-de-entrega.test.ts > nenhum job pode ser desligado por uma condição — `skipped` conta como verde > todo job declara seu gatilho neste mapa — nenhum entra nem sai sem passar por aqui
+ FAIL  |cercas| tests/unit/workflows-tem-permissions.test.ts > workflows declaram o privilégio do GITHUB_TOKEN > escopo de escrita só existe com justificativa escrita aqui
+ FAIL  |produto| tests/unit/token-por-area/leads.test.ts > leads e lead-captures aceitam token > POST /api/v1/leads/a1111111-1111-4111-8111-111111111111/field-proposals/a6666666-6666-4666-8666-aaaaaaaaaaaa: token de A alcança o recurso de A
+ FAIL  |produto| tests/unit/token-por-area/leads.test.ts > leads e lead-captures aceitam token > POST /api/v1/leads/a1111111-1111-4111-8111-111111111111/field-proposals/a6666666-6666-4666-8666-aaaaaaaaaaaa: sessão continua com o mesmo portão
+ FAIL  |produto| tests/unit/token-por-area/leads.test.ts > o ramo do token em leads e lead-captures > POST /api/v1/leads/[id]/field-proposals/[pid]: decisão grava com actor null
+ Test Files  3 failed | 4114 passed | 1 skipped (4118)
+      Tests  5 failed | 48272 passed | 1 expected fail | 15 skipped (48293)
+exit=1

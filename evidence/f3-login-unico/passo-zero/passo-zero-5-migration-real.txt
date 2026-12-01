@@ -1,0 +1,13 @@
+## Migration 9510 real (não o rascunho), aplicada como postgres no supabase/postgres:17.6.1.136
+### F: conta existente sem pedido
+1) /authorize      -> https://idp.example.com/authorize?provider-params…
+2) IdP /authorize  -> http://127.0.0.1:59999/callback?code=…&state=…
+3) GoTrue /callback -> http://localhost:3000/auth/callback?error=server_error&error_code=unexpected_failure&error_description=Error+creating+identity#error=server_error&error_code=unexpected_failure&error_description=Error+creating+identity&sb=
+F identidades|email
+### F: pedido gravado pela SESSÃO de F (RLS), depois o fluxo
+pedido gravado pela sessão
+1) /authorize      -> https://idp.example.com/authorize?provider-params…
+2) IdP /authorize  -> http://127.0.0.1:59999/callback?code=…&state=…
+3) GoTrue /callback -> http://localhost:3000/auth/callback?code=244b2407-7ed8-4247-9799-f32a3b277feb
+F identidades|custom:idp,email
+F pedidos usados|1

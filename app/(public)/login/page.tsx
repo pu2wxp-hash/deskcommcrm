@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 import { EntrarComGoogle } from "@/components/auth/EntrarComGoogle";
+import { EntrarComProvedores } from "@/components/auth/EntrarComProvedores";
+import { provedoresProprios, provedorProprio } from "@/lib/auth/provedores-proprios";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { verifyInviteToken } from "@/lib/auth/invite-token";
 import { marcaDaSaida } from "@/lib/branding/saida";
@@ -15,9 +17,9 @@ export const generateMetadata = () => tituloDaTelaPublica((t) => t("Entrar"));
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; reset?: string; error?: string }>;
+  searchParams: Promise<{ next?: string; reset?: string; error?: string; provedor?: string }>;
 }) {
-  const { next, reset, error } = await searchParams;
+  const { next, reset, error, provedor: provedorDoErro } = await searchParams;
   const invite = typeof next === "string" ? next.match(/^\/team\/accept-invite\/([^/?#]+)$/)?.[1] : undefined;
   const convite = invite ? verifyInviteToken(invite) : null;
   // Fora da árvore de `app/app/layout.tsx` — sem `IdiomaProvider` do lado do
@@ -33,6 +35,14 @@ export default async function LoginPage({
   );
   const t = (texto: string) => traduzir(texto, idioma);
   const marca = await marcaDaSaida(null);
+  // PROVEDORES DE ENTRADA PRÓPRIOS (F3 §5.4). Com convite no `next`, os botões
+  // somem: o convite não viaja por provedor próprio (D5) — quem foi convidado
+  // aceita por e-mail ou Google e conecta depois, em Perfil › Contas conectadas.
+  const provedores = invite ? [] : await provedoresProprios();
+  // O nome nas mensagens de erro sai da LISTA, nunca do parâmetro: fora dela, o
+  // texto é genérico (F3 §5.6).
+  const nomeDoProvedor =
+    (provedorDoErro ? (await provedorProprio(provedorDoErro))?.nome : null) ?? t("o outro sistema");
 
   return (
     <div className="space-y-6">
@@ -144,8 +154,56 @@ export default async function LoginPage({
           )}
         </div>
       )}
+      {/* As cinco recusas da volta de um provedor próprio (F3 §5.4–§5.6). */}
+      {error === "provedor_recusou" && (
+        <div
+          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          role="alert"
+          data-testid="erro-provedor-recusou"
+        >
+          {t("Não foi possível entrar com")} {nomeDoProvedor}.{" "}
+          {t(
+            "Se você já tem conta no CRM com este e-mail, entre com a sua senha (ou Google) e conecte em Perfil › Contas conectadas. Administradores da plataforma entram só com senha.",
+          )}
+        </div>
+      )}
+      {error === "provedor_indisponivel" && (
+        <div
+          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          role="alert"
+          data-testid="erro-provedor-indisponivel"
+        >
+          {nomeDoProvedor} {t("está fora do ar agora. Entre com senha ou Google.")}
+        </div>
+      )}
+      {error === "volte_e_clique" && (
+        <div
+          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          role="alert"
+        >
+          {t("Volte ao sistema e clique de novo.")}
+        </div>
+      )}
+      {error === "entrada_cancelada" && (
+        <div
+          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          role="alert"
+        >
+          {t("Entrada cancelada.")}
+        </div>
+      )}
+      {error === "entrada_com_provedor" && (
+        <div
+          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          role="alert"
+        >
+          {t("Não foi possível concluir a entrada com")} {nomeDoProvedor}.{" "}
+          {t("Tente novamente — se acontecer de novo, entre com e-mail e senha.")}
+        </div>
+      )}
       <LoginForm next={next} email={convite?.email} />
       <EntrarComGoogle next={next} />
+      <EntrarComProvedores provedores={provedores} next={next} />
       <div className="space-y-2 text-center text-sm">
         <p>
           <Link

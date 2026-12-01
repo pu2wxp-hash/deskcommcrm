@@ -72,6 +72,40 @@ o contém chegar pelo sync.
   atalho em `/admin/marca` depois da atualização. Se o autor recusar ou reclassificar o
   recurso, o fork mantém e a decisão fica escrita aqui.
 
+- **Provedores de entrada próprios ("Entrar com <nome>", F3 Parte B)** — do ramo
+  `feat/f3-provedores-proprios`; fragmento `.changes/provedores-de-entrada-proprios.md`. **O PR
+  no autor ainda não foi aberto** (espera a revisão e o OK do Luciano); quando abrir, o número
+  entra aqui. O admin da plataforma cadastra em `/admin/entrar-com-outro-sistema` um provedor
+  OIDC no GoTrue; `/login` mostra "Entrar com <nome>"; `GET /auth/entrar/[slug]` é o clique
+  único; Perfil › Contas conectadas liga a conta existente. É por aqui que o "Entrar com RKHL"
+  entra — o nome vem do cadastro, o código não diz "RKHL". Arquivos:
+  `supabase/migrations/20261201170000_9510_provedores_de_entrada_proprios.sql` e o apêndice
+  dela no `supabase/baseline.sql` (antes da VARREDURA anon), o stub de `auth.identities` em
+  `scripts/test-db.sh` e `scripts/selfhost-prelude.sql`, `tests/invariants/identidade-propria-guarda.test.ts`,
+  `lib/auth/provedores-proprios.ts` (+ teste), `lib/auth/provedores-proprios-esquema.ts`,
+  `lib/auth/entrada-com-provedor.ts`, `lib/auth/navegacao-de-fora.ts` (saiu de `proxy.ts`),
+  `lib/auth/entrada-com-google.ts`, `lib/auth/public-paths.ts`, `lib/supabase/server.ts`,
+  `lib/env.ts` e `.env.example` (`PROVEDORES_PROPRIOS_EMISSOR_TESTE`, só de teste),
+  `lib/audit/actions.ts`, `lib/admin/navegacao.ts`, `lib/ui/icons.ts`, `lib/database.types.ts`,
+  `lib/i18n/provedores-proprios.ts` e `lib/i18n/dicionario.ts`,
+  `app/actions/admin/provedoresDeEntrada.ts` (+ teste), `app/actions/auth/entrarComProvedor.ts`,
+  `app/actions/auth/contasConectadas.ts` (+ teste), `app/admin/(protected)/entrar-com-outro-sistema/`,
+  `app/auth/entrar/[slug]/route.ts` (+ teste), `app/auth/callback/route.ts` (+
+  `route.provedor-proprio.test.ts`), `app/(public)/login/page.tsx`, `app/(public)/signup/page.tsx`,
+  `app/app/settings/profile/page.tsx` e `_contas-conectadas.tsx`,
+  `components/auth/EntrarComProvedores.tsx`, `hostgator-setup-kit/supabase-single-server.override.yml`
+  e `tests/shell/single-server-installer.test.sh`, `tests/e2e/provedores-de-entrada-proprios.spec.ts`
+  (e a linha dela em `.github/workflows/e2e.yml`), `evidence/f3-login-unico/` e os documentos
+  listados no PR.
+
+  **A trava em `auth.identities` é a peça que o autor pode recusar** (D10): ela vai declarada
+  no PR do autor com o motivo (a ida direta ao `/token` do GoTrue pula o `/auth/callback`). Se
+  o autor recusar, o fork mantém a migration 9510 e a decisão fica escrita aqui. **No sync com
+  a release do autor que contém o recurso:** resolver a favor do autor, tirar esta entrada e
+  apagar `.changes/provedores-de-entrada-proprios.md`; se a migration do autor tiver outro
+  número, conferir que só uma das duas fica no baseline. **Na VPS:** gravar
+  `GOTRUE_SECURITY_MANUAL_LINKING_ENABLED=true` no `.env` do Supabase e recriar o auth (F3 §7.3).
+
 Para conferir (troque `vX.Y.Z` pela versão do autor em que o `rkhl` está). A saída lista o
 `RECADO_AO_FORK` de cima **e** os arquivos dos recursos adiantados; nada além deles:
 

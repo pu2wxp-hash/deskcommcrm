@@ -1,0 +1,7 @@
+CREATE TABLE
+CREATE FUNCTION
+REVOKE
+psql:/tmp/t.sql:41: NOTICE:  trigger "trg_guarda_identidade_propria" for relation "auth.identities" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+trg_guarda_identidade_propria|O|CREATE TRIGGER trg_guarda_identidade_propria BEFORE INSERT ON auth.identities FOR EACH ROW EXECUTE FUNCTION fn_guarda_identidade_propria()

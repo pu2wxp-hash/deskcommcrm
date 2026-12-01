@@ -110,3 +110,53 @@ export async function createClient() {
 export async function createClientDeEntradaComGoogle() {
   return clienteDeServidor("lax");
 }
+
+/**
+ * O mesmo cliente `Lax` da entrada com Google, para a IDA de um provedor de
+ * entrada próprio (F3 §5.4/§5.5) — a volta também é navegação de outro site, e o
+ * verificador de PKCE precisa viajar nela. Só `signInWithOAuth` passa por aqui;
+ * a troca do `code` segue com o `createClient` Strict de sempre.
+ */
+export async function createClientDeEntradaComProvedor() {
+  return clienteDeServidor("lax");
+}
+
+/**
+ * Para LIGAR uma identidade a uma sessão que já existe (Perfil › Contas
+ * conectadas, F3 D4.2). O verificador de PKCE precisa ser `Lax` (a volta vem do
+ * outro sistema), mas este cliente LÊ e pode RENOVAR a sessão (`linkIdentity`
+ * passa por `_useSession`) — e o cookie de SESSÃO não pode ser rebaixado. Então
+ * o `sameSite` é decidido por cookie: `lax` só para o verificador
+ * (`…-code-verifier`), `strict` para todo o resto.
+ */
+export async function createClientDeLigacaoDeConta() {
+  const cookieStore = await cookies();
+  return createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+    global: {
+      fetch: fetchDoServidor(
+        urlDoSupabaseNoServidor(env.SUPABASE_SERVER_URL, env.NEXT_PUBLIC_SUPABASE_URL),
+        env.NEXT_PUBLIC_SUPABASE_URL,
+      ),
+    },
+    cookies: {
+      getAll() {
+        return cookieStore.getAll();
+      },
+      setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
+        try {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            cookieStore.set(name, value, { ...options, sameSite: sameSiteDoCookieDeLigacao(name) });
+          });
+        } catch {
+          // Server Component: o refresh fica com o middleware.
+        }
+      },
+    },
+    cookieOptions: opcoesDeCookie("strict"),
+  });
+}
+
+/** `lax` só para o verificador de PKCE; a sessão continua `strict`. */
+export function sameSiteDoCookieDeLigacao(nome: string): "lax" | "strict" {
+  return /-code-verifier(\.\d+)?$/.test(nome) ? "lax" : "strict";
+}

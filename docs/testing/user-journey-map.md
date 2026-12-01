@@ -4794,3 +4794,20 @@ um portal de faturas). Spec: `tests/e2e/atalhos-externos-no-menu.spec.ts`; evid�
 | J75.1 | O dono cadastra "Central de ajuda" → `https://ajuda.exemplo.test` e um `viewer` de OUTRA organização vê o item no computador e no celular, aberto (nome) e recolhido (inicial num círculo) | **PASS** — mesma spec. Evidência: `evidence/atalhos-externos/1-admin-marca-atalho-cadastrado.png`, `evidence/atalhos-externos/2-menu-aberto-computador.png`, `evidence/atalhos-externos/3-menu-recolhido-inicial.png`, `evidence/atalhos-externos/4-gaveta-celular.png` |
 | J75.2 | O clique abre um popup no endereço exato, com `target="_blank"`, `rel="noopener noreferrer"` e o host no `title`; a aba do CRM continua | **PASS** — destino interceptado com `context.route`, conferido por `popup.url()` |
 | J75.3 | Sem atalho, nenhum `[data-atalho-externo]` no DOM; com 3 a 1280×900, o rodapé fixo (Configurações, Ajuda) segue inteiro e os atalhos se alcançam rolando a `<nav>` | **PASS** — mesma spec. Evidência: `evidence/atalhos-externos/5-tres-atalhos-rodape-inteiro.png` |
+
+## J76 — Entrar com outro sistema (provedores de entrada próprios, F3) `[P1]`
+
+O dono da instalação cadastra em `/admin/entrar-com-outro-sistema` um provedor OpenID Connect
+(outro sistema que já tem as contas das pessoas) e a tela de entrar mostra "Entrar com <nome>".
+Quem já tem conta liga a dela em Perfil › Contas conectadas; a ligação a conta existente é
+decidida no banco (migration 9510). Spec: `tests/e2e/provedores-de-entrada-proprios.spec.ts`;
+evidência em `evidence/f3-login-unico/`. A ponta a ponta com o provedor de verdade (critério
+210 da F3) é feita em produção, fora desta spec.
+
+| # | Jornada | Status |
+|---|---|---|
+| J76.1 | Com um provedor cadastrado, `/login` mostra "Entrar com <nome>" e o clique leva ao `/auth/v1/authorize` com `provider=custom:<slug>`, `code_challenge` e a volta em `/auth/callback?provedor=<slug>` | **PASS** — local, 01/12/2026 (`provedores-de-entrada-proprios.spec.ts` C1+C3; o `/authorize` interceptado no navegador). Evidência: `evidence/f3-login-unico/1-login-com-o-botao.png` |
+| J76.2 | O botão não aparece no `/signup` com convite nem no `/login` que leva a um convite | **PASS** — mesma spec, C2. Evidência: `evidence/f3-login-unico/2-signup-com-convite-sem-o-botao.png` |
+| J76.3 | O clique único `/auth/entrar/<slug>` leva ao mesmo `/authorize`; slug desconhecido é 404 | **PASS** — mesma spec, C4: a resposta da rota é lida sem seguir o redirect (o Playwright não intercepta o destino de redirect feito pelo servidor); chegada de fora recebe a ponte |
+| J76.4 | Perfil › Contas conectadas mostra "E-mail e senha" e "Conectar <nome>"; sem a ligação manual no GoTrue, o clique diz "A instalação não permite conectar contas." | **PASS** — mesma spec, C6 (o pedido de conexão fica gravado). Evidência: `evidence/f3-login-unico/3-perfil-contas-conectadas.png` |
+| J76.5 | O dono vê o provedor e o endereço de volta; o formulário recusa emissor `http://` sem gravar; "Remover" (com confirmação) tira o botão de `/login` na hora | **PASS** — mesma spec, C5. Evidência: `evidence/f3-login-unico/4-admin-entrar-com-outro-sistema.png`, `evidence/f3-login-unico/5-admin-recusa-http.png` |

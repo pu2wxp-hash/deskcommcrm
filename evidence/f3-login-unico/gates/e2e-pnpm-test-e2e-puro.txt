@@ -1,0 +1,11 @@
+# pnpm test:e2e (puro, todas as specs de tests/e2e) — commit 6fc1954ae
+# Não chega a rodar testes: a coleta aborta numa spec que exige o ambiente da parte causal do CI.
+Error: E2E causal recusado: destino Graph não é o receptor 127.0.0.1:3995
+
+   at meta-lead-submitted-causal.spec.ts:40
+
+  38 | // Executa antes do beforeAll e antes de qualquer webhook/evento da spec.
+  39 | if (process.env.META_ADS_GRAPH_BASE_URL !== GRAPH_BASE)
+> 40 |   throw new Error("E2E causal recusado: destino Graph não é o receptor 127.0.0.1:3995");
+ ELIFECYCLE  Command failed with exit code 1.
+exit=1

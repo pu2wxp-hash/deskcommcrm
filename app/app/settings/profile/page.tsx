@@ -4,6 +4,9 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { normalizarIdioma } from "@/lib/i18n/idiomas";
 import { SEM_PREFERENCIA_DE_IDIOMA } from "@/lib/schemas/settings";
 import { ProfileForm } from "./_form";
+import { ContasConectadas } from "./_contas-conectadas";
+import { provedoresProprios } from "@/lib/auth/provedores-proprios";
+import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +30,11 @@ export default async function ProfilePage() {
   //                    uma preferência que ela nunca escolheu — e daí em diante
   //                    a troca de idioma da empresa passaria por cima dela.
   const idioma = user.idioma;
+  // Contas conectadas (F3 §5.7): as identidades vêm do GoTrue (`getUser()` valida
+  // o JWT e traz `identities`), os provedores próprios da lista da instalação.
+  const supabase = await createClient();
+  const [{ data: sessao }, provedores] = await Promise.all([supabase.auth.getUser(), provedoresProprios()]);
+  const identidades = (sessao.user?.identities ?? []).map((i) => ({ id: i.identity_id, provider: i.provider }));
   return (
     <div className="flex h-full flex-col gap-6 p-6">
       <CabecalhoDaSubTela titulo={traduzir("Perfil", idioma)} idioma={idioma}>
@@ -40,6 +48,11 @@ export default async function ProfilePage() {
         initialAvatarUrl={meta.avatar_url}
         initialLocale={user.locale ? normalizarIdioma(user.locale) : SEM_PREFERENCIA_DE_IDIOMA}
         initialTimezone={meta.timezone ?? "America/Sao_Paulo"}
+      />
+      <ContasConectadas
+        identidades={identidades}
+        provedores={provedores}
+        adminDaPlataforma={user.is_platform_admin}
       />
     </div>
   );

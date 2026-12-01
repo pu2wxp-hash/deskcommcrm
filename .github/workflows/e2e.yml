@@ -1351,11 +1351,20 @@ jobs:
       # mensagens pelo service role e apaga tudo no fim, inclusive o aviso que o
       # cron `recover-stuck-messages` abre para a conversa dele. Não depende de
       # WAHA nem de vizinha. PREVISÃO, não medida: ~1 min de caso.
+      #
+      # `provedores-de-entrada-proprios` entrou em 2026-12-01 (F3, critério 208,
+      # fork). Grava a linha do provedor por SQL em `auth.custom_oauth_providers`,
+      # intercepta o `/auth/v1/authorize` no navegador e remove o provedor PELA
+      # TELA no fim (a action invalida a memória de 60 s da lista), então a
+      # vizinha seguinte vê o `/login` sem o botão. Precisa de
+      # `PROVEDORES_PROPRIOS_EMISSOR_TESTE=simulado` no `.env.e2e` (o `e2e:env`
+      # já escreve).
       SPECS_PARTE_5: >-
         agencias-organizacoes.spec.ts
         extensoes-da-instalacao.spec.ts
         admin-credencial-google.spec.ts
         atalhos-externos-no-menu.spec.ts
+        provedores-de-entrada-proprios.spec.ts
         admin-gestao-de-tenants.spec.ts
         agenda-primeira-pintura-no-fuso.spec.ts
         agenda-portao-de-hidratacao.spec.ts

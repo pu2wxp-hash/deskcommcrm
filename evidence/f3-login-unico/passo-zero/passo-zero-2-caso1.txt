@@ -1,0 +1,26 @@
+## Caso 1 — conta que já existe (B, identidade 'email', e-mail confirmado), sem pedido de conexão
+### estado antes
+users|1
+identities|1
+identities custom:%|0
+flow_state com user_id|0
+B: identidades|email
+B: senha presente|true
+B: raw_app_meta_data|{"provider": "email", "providers": ["email"]}
+B: raw_user_meta_data|{"email_verified": true}
+B: updated_at|2026-12-01 16:24:40.780341+00
+pedidos (abertos/usados)|0/0
+1) /authorize      -> https://idp.example.com/authorize?provider-params…
+2) IdP /authorize  -> http://127.0.0.1:59999/callback?code=…&state=…
+3) GoTrue /callback -> http://localhost:3000/auth/callback?error=server_error&error_code=unexpected_failure&error_description=Error+creating+identity#error=server_error&error_code=unexpected_failure&error_description=Error+creating+identity&sb=
+### estado depois
+users|1
+identities|1
+identities custom:%|0
+flow_state com user_id|0
+B: identidades|email
+B: senha presente|true
+B: raw_app_meta_data|{"provider": "email", "providers": ["email"]}
+B: raw_user_meta_data|{"email_verified": true}
+B: updated_at|2026-12-01 16:24:40.780341+00
+pedidos (abertos/usados)|0/0

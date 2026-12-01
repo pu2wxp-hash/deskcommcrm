@@ -25,6 +25,13 @@ export const PUBLIC_PATHS: RegExp[] = [
   // `createClientDeEntradaComGoogle`. Âncora `$` de propósito: nenhum sub-path
   // futuro nasce público de carona.
   /^\/auth\/callback$/,
+  // O CLIQUE ÚNICO de um provedor de entrada próprio (F3 §5.5). Quem chega aqui
+  // sem sessão é o caso que a rota resolve — o `proxy` mandaria para `/login`
+  // antes. A sessão é lida DENTRO da rota (`getUser()`), com a ponte para quem
+  // chega de outro site; quem sai para o provedor só vira sessão na volta, pelo
+  // `code` assinado pelo GoTrue. Limite por IP na rota. O segmento tem o formato
+  // exato do slug (`FORMATO_DO_SLUG`): nenhum outro sub-path nasce público.
+  /^\/auth\/entrar\/[a-z0-9-]{2,40}$/,
   // Retorno de OAuth social: documento público sem efeitos que reconecta a
   // navegação interna para manter os cookies de sessão sob SameSite=Strict.
   /^\/auth\/social-return$/,

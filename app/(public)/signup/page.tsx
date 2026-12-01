@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 import { EntrarComGoogle } from "@/components/auth/EntrarComGoogle";
+import { EntrarComProvedores } from "@/components/auth/EntrarComProvedores";
+import { provedoresProprios } from "@/lib/auth/provedores-proprios";
 import { SignupForm } from "@/components/auth/SignupForm";
 import { Button } from "@/components/ui/button";
 import { marcaDaSaida } from "@/lib/branding/saida";
@@ -79,6 +81,9 @@ export default async function SignupPage({
   // O Google atual cria no padrão; um link que escolheu um plano oferecido não
   // pode perdê-la. Link inválido ou instalação sem plano seguem a regra de sempre.
   const googleSemPlano = (cadastro?.exigeEscolha ?? false) || selecao.linkEscolheuPlano;
+  // PROVEDORES DE ENTRADA PRÓPRIOS (F3 §5.4, D5): a mesma regra do Google para o
+  // plano, e NUNCA com convite — o convite não viaja por provedor próprio.
+  const provedores = invite || googleSemPlano ? [] : await provedoresProprios();
 
   // Convite VÁLIDO passa em qualquer modo — é o ponto inteiro do convite.
   const modo = convite ? null : await modoDeCadastro();
@@ -148,6 +153,7 @@ export default async function SignupPage({
       ) : (
         <>
           <EntrarComGoogle convite={convite?.token} />
+          <EntrarComProvedores provedores={provedores} />
           {planos.length > 0 && (
             <p className="text-center text-xs text-muted-foreground">{t("Com o Google, a empresa começa no plano padrão. Para escolher outro, use e-mail e senha.")}</p>
           )}
