@@ -89,8 +89,13 @@ export async function conectarProvedor(input: unknown): Promise<ConectarResultad
 
   const autor = await loadAuthUser();
   if (!autor) return { ok: false, erro: "sem_sessao" };
-  if (autor.is_platform_admin) return { ok: false, erro: "admin_da_plataforma" };
   if (autor.support) return { ok: false, erro: "suporte" };
+  // A mesma pergunta que o `proxy` faz ao banco (`fn_is_platform_admin`), e não a
+  // flag do objeto: aqui ela RECUSA (admin da plataforma entra só com senha), não
+  // abre atalho de papel. Falha de leitura também recusa — a trava do banco
+  // (migration 9510) recusaria do mesmo jeito.
+  const { data: ehAdminDaPlataforma, error: erroDoAdmin } = await supabase.rpc("fn_is_platform_admin");
+  if (erroDoAdmin || ehAdminDaPlataforma !== false) return { ok: false, erro: "admin_da_plataforma" };
   if (await mfaEmDivida()) return { ok: false, erro: "mfa_required" };
 
   const provedor = await provedorProprio(forma.data.slug);

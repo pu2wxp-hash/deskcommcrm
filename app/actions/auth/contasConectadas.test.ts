@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
   insert: vi.fn(),
   from: vi.fn(),
+  rpc: vi.fn(),
   linkIdentity: vi.fn(),
   unlinkIdentity: vi.fn(),
   loadAuthUser: vi.fn(),
@@ -33,6 +34,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createClientDeLigacaoDeConta: async () => ({
     auth: { getUser: mocks.getUser, linkIdentity: mocks.linkIdentity, unlinkIdentity: mocks.unlinkIdentity },
     from: mocks.from,
+    rpc: mocks.rpc,
   }),
 }));
 
@@ -51,6 +53,7 @@ beforeEach(() => {
   mocks.getUser.mockResolvedValue({ data: { user: usuario([{ identity_id: ID_EMAIL, provider: "email" }]) } });
   mocks.loadAuthUser.mockResolvedValue({ is_platform_admin: false, support: null });
   mocks.mfaEmDivida.mockResolvedValue(false);
+  mocks.rpc.mockResolvedValue({ data: false, error: null });
   mocks.provedorProprio.mockImplementation(async (slug: string) => (slug === "spy" ? SPY : null));
   mocks.emissorDePe.mockResolvedValue(true);
   mocks.insert.mockResolvedValue({ error: null });
@@ -87,7 +90,8 @@ describe("Conectar <nome>", () => {
 
   const recusas: [string, () => void, string][] = [
     ["sem sessão", () => mocks.getUser.mockResolvedValue({ data: { user: null } }), "sem_sessao"],
-    ["admin da plataforma", () => mocks.loadAuthUser.mockResolvedValue({ is_platform_admin: true, support: null }), "admin_da_plataforma"],
+    ["admin da plataforma (fn_is_platform_admin no banco)", () => mocks.rpc.mockResolvedValue({ data: true, error: null }), "admin_da_plataforma"],
+    ["leitura de admin da plataforma que falha (falha fechada)", () => mocks.rpc.mockResolvedValue({ data: null, error: new Error("x") }), "admin_da_plataforma"],
     ["em acompanhamento administrativo", () => mocks.loadAuthUser.mockResolvedValue({ is_platform_admin: false, support: { scope: "x" } }), "suporte"],
     ["com segundo fator ainda não provado nesta sessão", () => mocks.mfaEmDivida.mockResolvedValue(true), "mfa_required"],
     ["provedor fora da lista", () => mocks.provedorProprio.mockResolvedValue(null), "provedor_desconhecido"],

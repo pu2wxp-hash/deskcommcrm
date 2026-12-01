@@ -44,11 +44,12 @@ export function FormularioDeProvedores({ provedoresIniciais, enderecoDeVolta }: 
   const [removendo, setRemovendo] = useState<ProvedorDoAdmin | null>(null);
   const [pendente, iniciar] = useTransition();
 
+  /** `sucesso` chega JÁ traduzido: cada chamada passa o seu literal por `t()`. */
   const aplicar = (r: ResultadoDoProvedorDeEntrada, sucesso: string): boolean => {
     if (r.ok) {
       setProvedores(r.provedores);
       setErros({});
-      toast.success(t(sucesso));
+      toast.success(sucesso);
       router.refresh();
       return true;
     }
@@ -186,7 +187,7 @@ export function FormularioDeProvedores({ provedoresIniciais, enderecoDeVolta }: 
             onClick={() =>
               iniciar(async () => {
                 const r = await adicionarProvedorDeEntrada(campos);
-                if (aplicar(r, "Provedor cadastrado.")) setCampos(VAZIO);
+                if (aplicar(r, t("Provedor cadastrado."))) setCampos(VAZIO);
                 // O segredo nunca fica na tela depois de enviado, deu certo ou não.
                 else setCampos((c) => ({ ...c, segredo: "" }));
               })
@@ -214,7 +215,7 @@ export function FormularioDeProvedores({ provedoresIniciais, enderecoDeVolta }: 
                 setRemovendo(null);
                 if (!alvo) return;
                 iniciar(async () => {
-                  aplicar(await removerProvedorDeEntrada({ identificador: alvo.identificador }), "Provedor removido.");
+                  aplicar(await removerProvedorDeEntrada({ identificador: alvo.identificador }), t("Provedor removido."));
                 });
               }}
             >

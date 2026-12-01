@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
+import { fail } from "@/lib/api/wrappers";
 import { iniciarEntradaComProvedor } from "@/lib/auth/entrada-com-provedor";
 import { navegacaoDeFora } from "@/lib/auth/navegacao-de-fora";
 import { respostaDePonte } from "@/lib/auth/ponte-de-volta";
@@ -55,12 +56,21 @@ export async function GET(request: NextRequest, contexto: { params: Promise<{ sl
   const ip = ipDoCliente(request.headers) ?? "sem-ip";
   const limite = await checkRateLimit(`auth-entrar:${ip}`, TETO_POR_IP, JANELA_SEGUNDOS);
   if (!limite.allowed) {
-    return semCache(new NextResponse(null, { status: 429, headers: { "Retry-After": String(JANELA_SEGUNDOS) } }));
+    return semCache(
+      fail("rate_limited", "Muitas tentativas. Tente de novo em instantes.", 429, {
+        requestId: request.headers.get("x-request-id") ?? undefined,
+        headers: { "Retry-After": String(JANELA_SEGUNDOS) },
+      }),
+    );
   }
 
   const { slug } = await contexto.params;
   const provedor = await provedorProprio(slug);
-  if (!provedor) return semCache(new NextResponse(null, { status: 404 }));
+  if (!provedor) {
+    return semCache(
+      fail("not_found", "Não encontrado.", 404, { requestId: request.headers.get("x-request-id") ?? undefined }),
+    );
+  }
 
   const next = safeNext(request.nextUrl.searchParams.get("next"), "/app");
 

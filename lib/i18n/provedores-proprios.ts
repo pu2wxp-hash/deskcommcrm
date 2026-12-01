@@ -28,6 +28,7 @@ export const TEXTOS_PROVEDORES_PROPRIOS = {
     es: "custom: seguido de 2 a 40 letras minúsculas, números o guion. No cambia después.",
   },
   "Emissor (https://)": { es: "Emisor (https://)" },
+  "ID do cliente": { es: "ID del cliente" },
   "Segredo do cliente": { es: "Secreto del cliente" },
   "Fica guardado no servidor de login e nunca volta a aparecer nesta tela.": {
     es: "Queda guardado en el servidor de inicio de sesión y nunca vuelve a aparecer en esta pantalla.",
