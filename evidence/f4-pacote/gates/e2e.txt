@@ -54,3 +54,18 @@ exit=1
   15 did not run
   14 passed (6.8m)
 exit=1
+
+## controle: as mesmas 6 specs no rkhl SEM a F4 (dbc973f368), stack novo do baseline
+  ✘   1 [chromium] › tests/e2e/aviso-de-caso-no-whatsapp.spec.ts:152:3 › aviso de caso no WhatsApp › a tela de uma instalação nova: quem entra, o que ela recusa e por quê (5.0m)
+  ✘   2 [chromium] › tests/e2e/central-de-avisos-capacidades.spec.ts:57:3 › Central de avisos — o atendimento que saiu sem as ferramentas › o aviso aparece, em português de gente, com o motivo técnico junto
+  ✘   3 [chromium] › tests/e2e/central-de-avisos-capacidades.spec.ts:100:3 › Central de avisos — o atendimento que saiu sem as ferramentas › o aviso é acionável: dá para resolver e ele sai da lista de abertos
+  ✘   5 [chromium] › tests/e2e/invite-lifecycle.spec.ts:181:3 › ciclo de vida do convite (ponta a ponta + adversarial) › 1. ciclo feliz: convidar → aceitar → vira agent → cai no inbox
+  ✘  29 [chromium] › tests/e2e/prova-painel-provedores.spec.ts:108:1 › F3 — a OpenRouter é oferecida e seus modelos estão no seletor
+  ✘  31 [chromium] › tests/e2e/prova-painel-provedores.spec.ts:206:1 › F1 — trocar o modelo GRAVA, e a tela passa a mostrar o novo (1.5m)
+  6 failed
+  15 did not run
+  15 passed (11.7m)
+exit=1
+
+## controle: equipe-no-celular.spec.ts SOZINHA no rkhl, 3 vezes
+1 passed / exit=0 (x3)
