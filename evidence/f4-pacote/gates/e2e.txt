@@ -1,0 +1,56 @@
+# e2e local — stack novo do baseline em 268d09138d (next build + next start, seed, envs opcionais ausentes)
+
+## pnpm test:e2e (puro, sem o env da parte 8) — aborta na coleta
+Error: E2E causal recusado: destino Graph não é o receptor 127.0.0.1:3995
+> 40 |   throw new Error("E2E causal recusado: destino Graph não é o receptor 127.0.0.1:3995");
+
+## partes 1–7 do CI (SPECS_PARTE_1..7, 201 specs, --workers=1)
+  17 failed
+  15 skipped
+  28 did not run
+  571 passed (1.3h)
+exit=1
+### falhas
+  ✘  124 [chromium] › tests/e2e/aviso-de-caso-no-whatsapp.spec.ts:152:3 › aviso de caso no WhatsApp › a tela de uma instalação nova: quem entra, o que ela recusa e por quê
+  ✘  159 [chromium] › tests/e2e/central-de-avisos-capacidades.spec.ts:57:3 › Central de avisos — o atendimento que saiu sem as ferramentas › o aviso aparece, em português de gente, com o motivo técnico junto
+  ✘  160 [chromium] › tests/e2e/central-de-avisos-capacidades.spec.ts:100:3 › Central de avisos — o atendimento que saiu sem as ferramentas › o aviso é acionável: dá para resolver e ele sai da lista de abertos
+  ✘  175 [chromium] › tests/e2e/conta-resend-da-organizacao.spec.ts:105:1 › admin conecta e recarrega sem segredo, confere DNS, envia por duas contas e desconecta
+  ✘  183 [chromium] › tests/e2e/conversa-do-caso.spec.ts:229:3 › conversar com a IA que abriu o caso › a equipe pergunta, a resposta fica, e quem não pode ver não vê
+  ✘  194 [chromium] › tests/e2e/degradacao-silenciosa.spec.ts:117:3 › degradação silenciosa do tempo real › com a entrega morta, a tela avisa que pode estar desatualizada
+  ✘  204 [chromium] › tests/e2e/equipe-no-celular.spec.ts:186:3 › cuidar da equipe pelo celular › [P1] equipe, plantão, LGPD e etiquetas cabem a 390px e as ações ficam ao alcance
+  ✘  326 [chromium] › tests/e2e/invite-lifecycle.spec.ts:181:3 › ciclo de vida do convite (ponta a ponta + adversarial) › 1. ciclo feliz: convidar → aceitar → vira agent → cai no inbox
+  ✘  345 [chromium] › tests/e2e/jev-decisoes-rapidas.spec.ts:142:3 › Jev — decisões rápidas, pela tela › [P1] o admin acha o Jev, liga, e a primeira mensagem é medida por ele
+  ✘  430 [chromium] › tests/e2e/pipelines-gestao.spec.ts:97:3 › gestão de funis › cria funil com colunas, edita, e as recusas aparecem explicadas
+  ✘  440 [chromium] › tests/e2e/propostas-de-campos-do-card.spec.ts:149:1 › manager confere origem, salva o número mostrado e descarta o outro campo
+  ✘  447 [chromium] › tests/e2e/prospeccao-por-planilha.spec.ts:77:3 › Prospecção a partir da própria planilha (spec 30) › sem chave de busca: 5 linhas viram 3 empresas, 2 recusadas com a linha, campanha 'Planilha'
+  ✘  452 [chromium] › tests/e2e/prova-painel-provedores.spec.ts:108:1 › F3 — a OpenRouter é oferecida e seus modelos estão no seletor
+  ✘  454 [chromium] › tests/e2e/prova-painel-provedores.spec.ts:206:1 › F1 — trocar o modelo GRAVA, e a tela passa a mostrar o novo (1.5m)
+  ✘  510 [chromium] › tests/e2e/queue-assign.spec.ts:84:3 › G5-03 — fila com posição + atribuição › conversa aparece na Fila com posição → worker atribui → move para Minhas
+  ✘  513 [chromium] › tests/e2e/rbac-roles.spec.ts:131:3 › rbac role matrix (spec 13 §4) › agent vê inbox e kanban
+  ✘  555 [chromium] › tests/e2e/vps-fresh-onboarding.spec.ts:146:3 › J1 — onboarding do dono numa instalação fresca › J1.2 senha errada → mensagem clara, sem stack
+  ✘  629 [chromium] › tests/e2e/atender-pelo-celular.spec.ts:762:3 › documentos recebidos: rótulo e arquivo salvo (#2613) › XLSX/PDF preservam nome com acento e bytes; MIME-only tem rótulo legível
+
+### a spec da F4 dentro da rodada
+  ✓  171 [chromium] › tests/e2e/consulta-de-assinaturas.spec.ts:133:1 › C1 (222) o dono escolhe o provedor e gera a chave: aparece uma vez, o banco guarda só o hash, a rota abre (3.6s)
+  ✓  172 [chromium] › tests/e2e/consulta-de-assinaturas.spec.ts:180:1 › C2 (223) empresa suspensa por cobrança: /app/settings/billing leva ao pagamento, e o retrato diz suspensa/cobrança (1.5s)
+  ✓  173 [chromium] › tests/e2e/consulta-de-assinaturas.spec.ts:218:1 › C3 (222) Desligar, com confirmação: a mesma chave passa a receber 401 (20.7s)
+  ✓  174 [chromium] › tests/e2e/consulta-de-assinaturas.spec.ts:230:1 › C4 (222) administrador de ORGANIZAÇÃO não alcança a aba: cai no 403 da superfície (2.4s)
+
+## parte 8 (META_ADS_GRAPH_BASE_URL, META_GRAPH_BASE_URL, WAHA_WEBHOOK_REQUIRE_SIGNATURE=true, INTERNAL_AGENT_RUN_STUB=true)
+  1 failed
+  48 passed (6.2m)
+exit=1
+  ✘  21 [chromium] › tests/e2e/meta-lead-submitted-causal.spec.ts:609:3 › LeadSubmitted causal pelo webhook WAHA › CTWA assinado nasce e envia uma conversão com prova vinculada à mensagem
+
+## reexecução isolada, no F4, das 6 specs com falha ausente da rodada do F3
+  ✘   1 [chromium] › tests/e2e/aviso-de-caso-no-whatsapp.spec.ts:152:3 › aviso de caso no WhatsApp › a tela de uma instalação nova: quem entra, o que ela recusa e por quê
+  ✘   2 [chromium] › tests/e2e/central-de-avisos-capacidades.spec.ts:57:3 › Central de avisos — o atendimento que saiu sem as ferramentas › o aviso aparece, em português de gente, com o motivo técnico junto
+  ✘   3 [chromium] › tests/e2e/central-de-avisos-capacidades.spec.ts:100:3 › Central de avisos — o atendimento que saiu sem as ferramentas › o aviso é acionável: dá para resolver e ele sai da lista de abertos
+  ✘   4 [chromium] › tests/e2e/equipe-no-celular.spec.ts:186:3 › cuidar da equipe pelo celular › [P1] equipe, plantão, LGPD e etiquetas cabem a 390px e as ações ficam ao alcance
+  ✘   5 [chromium] › tests/e2e/invite-lifecycle.spec.ts:181:3 › ciclo de vida do convite (ponta a ponta + adversarial) › 1. ciclo feliz: convidar → aceitar → vira agent → cai no inbox
+  ✘  29 [chromium] › tests/e2e/prova-painel-provedores.spec.ts:108:1 › F3 — a OpenRouter é oferecida e seus modelos estão no seletor
+  ✘  31 [chromium] › tests/e2e/prova-painel-provedores.spec.ts:206:1 › F1 — trocar o modelo GRAVA, e a tela passa a mostrar o novo (1.5m)
+  7 failed
+  15 did not run
+  14 passed (6.8m)
+exit=1
