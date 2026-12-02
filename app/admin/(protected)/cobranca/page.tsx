@@ -2,11 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { CopiarLinkDePagamento } from "@/components/admin/cobranca/CopiarLinkDePagamento";
+import { provedoresDoAdmin } from "@/lib/auth/provedores-proprios";
 import { requirePlatformAdmin } from "@/lib/auth/requirePlatformAdmin";
+import { lerConfiguracao } from "@/lib/cobranca/consulta-de-assinaturas";
 import { toleranciaDias } from "@/lib/cobranca/configuracao";
 import { ROTULO_DO_ERRO, ROTULO_DO_ESTADO } from "@/lib/cobranca/rotulos";
 import { leituraAtrasada, lerVisaoGeral, montarChecklist } from "@/lib/cobranca/visao-geral";
 import type { ErroDeLeitura, EstadoDaAssinatura } from "@/lib/cobranca/vocabulario";
+import { env } from "@/lib/env";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { normalizarIdioma } from "@/lib/i18n/idiomas";
 import { moduloLigado } from "@/lib/instalacao/modulos";
@@ -16,6 +19,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { AbasDaCobranca } from "./_abas";
 import { ABAS_DA_COBRANCA, type AbaDaCobranca } from "./_abas-lista";
 import { ConexaoDaCobranca } from "./_conexao";
+import { OutroSistema } from "./_outro-sistema";
 import { PlanosDaInstalacao, type PlanoDaTela } from "./_planos";
 import { ReguaDaCobranca } from "./_regua";
 import { FaixaDoModoDeTeste, VisaoGeral } from "./_visao-geral";
@@ -43,7 +47,8 @@ interface ClienteDaTela {
 
 /**
  * /admin/cobranca (spec da cobrança do revendedor §9), em abas: Visão geral
- * (checklist, saúde, problemas), Conexão, Régua, Planos e Clientes. Chave
+ * (checklist, saúde, problemas), Conexão, Régua, Planos, Clientes e Outro sistema
+ * (a consulta de assinaturas por outro sistema, F4 §5.2). Chave
  * desligada → 404. Dar prazo, isentar e trocar plano moram no card do tenant
  * (o "Abrir" leva lá, Divergência 45); a lista tem o que recupera receita já:
  * "Em atraso desde" e "Copiar link de pagamento". Leitura que falha LANÇA.
@@ -57,7 +62,7 @@ export default async function CobrancaPage({ searchParams }: { searchParams: Pro
   const { aba } = await searchParams;
   const inicial: AbaDaCobranca = ABAS_DA_COBRANCA.find((a) => a === aba) ?? "visao-geral";
 
-  const [planos, clientes, visao, tolerancia] = await Promise.all([
+  const [planos, clientes, visao, tolerancia, consulta, provedoresDoPacote] = await Promise.all([
     admin.from("cobranca_planos").select(COLUNAS_DO_PLANO).order("nome"),
     admin
       .from("organizations")
@@ -67,6 +72,9 @@ export default async function CobrancaPage({ searchParams }: { searchParams: Pro
       .order("display_name"),
     lerVisaoGeral(admin),
     toleranciaDias(),
+    // F4 §5.2 (aba "Outro sistema"): leitura que falha LANÇA, como as outras desta página.
+    lerConfiguracao(admin),
+    provedoresDoAdmin(),
   ]);
   if (planos.error || clientes.error) {
     throw new Error(`cobrança: leitura falhou (${planos.error?.code ?? clientes.error?.code})`);
@@ -143,6 +151,16 @@ export default async function CobrancaPage({ searchParams }: { searchParams: Pro
           regua: <ReguaDaCobranca tolerancia={tolerancia} />,
           planos: <PlanosDaInstalacao planos={lista} />,
           clientes: clientesDaTela,
+          "outro-sistema": (
+            <OutroSistema
+              estado={consulta.estado}
+              provedor={consulta.provedor}
+              provedores={provedoresDoPacote?.map((p) => ({ identificador: p.identificador, nome: p.nome })) ?? null}
+              ultima={consulta.ultima}
+              endereco={`${(env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/+$/, "")}/api/v1/parceiro/assinaturas`}
+              idioma={idioma}
+            />
+          ),
         }}
       />
     </div>
