@@ -5679,6 +5679,7 @@ export type Database = {
           modo: string | null;
           organization_id: string;
           pagamento_inicial_pendente: boolean;
+          pago_pela_primeira_vez_em: string | null;
           periodo_pago_desde: string | null;
           plano_agendado_id: string | null;
           plano_id: string;
@@ -5716,6 +5717,7 @@ export type Database = {
           modo?: string | null;
           organization_id: string;
           pagamento_inicial_pendente?: boolean;
+          pago_pela_primeira_vez_em?: string | null;
           periodo_pago_desde?: string | null;
           plano_agendado_id?: string | null;
           plano_id: string;
@@ -5752,6 +5754,7 @@ export type Database = {
           modo?: string | null;
           organization_id?: string;
           pagamento_inicial_pendente?: boolean;
+          pago_pela_primeira_vez_em?: string | null;
           periodo_pago_desde?: string | null;
           plano_agendado_id?: string | null;
           plano_id?: string;
@@ -15992,6 +15995,35 @@ export type Database = {
           organization_id: string;
           precisa_reler: boolean;
           relida_em: string;
+        }[];
+      };
+      fn_dono_da_empresa_para_consulta: {
+        Args: { p_organization_id: string };
+        Returns: string;
+      };
+      fn_parceiro_assinaturas_desde: {
+        Args: {
+          p_apos_em?: string | null;
+          p_apos_id?: string | null;
+          p_desde?: string | null;
+          p_ids?: string[] | null;
+          p_limite?: number;
+          p_provedor: string | null;
+        };
+        Returns: {
+          apagada: boolean;
+          atualizado_em: string | null;
+          estado: string | null;
+          ja_pagou: boolean | null;
+          isenta: boolean | null;
+          lido_em: string;
+          nome: string | null;
+          organization_id: string;
+          plano_id: string | null;
+          sujeito: string | null;
+          suspensa: boolean | null;
+          tipo_de_suspensao: string | null;
+          trial_ate: string | null;
         }[];
       };
       fn_cobranca_registrar_aviso: {

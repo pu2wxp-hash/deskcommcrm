@@ -256,6 +256,8 @@ describe("conexão da cobrança", () => {
     expect((await res.json()).data).toMatchObject({ modo: "producao", publicadas: 2 });
     const zeradas = h.banco.cadeias.filter((c) => c.tabela === "cobranca_assinaturas" && operacao(c) === "update");
     expect(argumentos(zeradas[0]!, "update")?.[0]).toMatchObject({ estado: "trial", provedor: null, modo: null, provedor_cliente_id: null, ultimo_aviso: null });
+    // F4 §5.3 (critério 220, 4º cenário do `ja_pagou`): o pagamento do teste não vale em produção.
+    expect(argumentos(zeradas[0]!, "update")?.[0]).toMatchObject({ pago_pela_primeira_vez_em: null });
     expect(h.regua.mock.calls.map((c) => c[1])).toEqual(["org-1", "org-2"]);
     expect(h.audit).toHaveBeenCalledWith(expect.objectContaining({ action: "cobranca.modo_publicado", metadata: { provedor: "stripe", convertidas: 2 } }));
   });

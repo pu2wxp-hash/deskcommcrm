@@ -390,6 +390,8 @@ async function publicar(admin: SupabaseClient, provedor: ProvedorDeCobranca, fei
         checkout_url: null, checkout_expira_em: null, vencida_desde: null, proximo_vencimento: null,
         ultimo_aviso: null, ultimo_aviso_em: null, link_de_pagamento: null, relida_em: null,
         assinaturas_vivas: 0, cancela_no_fim: false, ultimo_erro: null, ultimo_erro_em: null,
+        // F4 §5.3: o "já pagou" do teste não vale em produção — a conta do provedor é outra.
+        pago_pela_primeira_vez_em: null,
         updated_at: agora.toISOString(),
       })
       .eq("organization_id", l.organization_id)

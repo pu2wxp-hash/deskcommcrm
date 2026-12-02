@@ -482,3 +482,40 @@ it("inadimplência real já suspensa envia uma vez quando a deduplicação conce
   expect(rpcs("fn_cobranca_registrar_aviso")).toHaveLength(2);
   expect(rpcs("fn_reativar_organizacao")).toEqual([]);
 });
+
+/**
+ * F4 §5.3 (critério 220, `ja_pagou`): a consulta de assinaturas por outro sistema
+ * entrega `ja_pagou = pago_pela_primeira_vez_em is not null`. Os quatro cenários
+ * da especificação; o quarto (publicação teste→produção zera) mora no teste da
+ * rota da conexão, que é quem converte as linhas.
+ */
+describe("F4 — pago_pela_primeira_vez_em", () => {
+  const gravado = () => (argumentos(escritas()[0]!, "update")?.[0] as Record<string, unknown>) ?? {};
+
+  it("só teste (o provedor diz que nunca pagou): a coluna não é escrita", async () => {
+    m.linha = { ...LINHA, estado: "trial", trial_ate: "2026-10-20T00:00:00.000Z", pago_pela_primeira_vez_em: null };
+    ler.mockResolvedValue(situacao({ existe: false, jaPagou: false, assinaturasVivas: 1, proximoVencimento: null }));
+    await rodar();
+    expect(gravado()).not.toHaveProperty("pago_pela_primeira_vez_em");
+  });
+
+  it("pagou uma vez: a primeira leitura com jaPagou carimba a hora da leitura", async () => {
+    m.linha = { ...LINHA, pago_pela_primeira_vez_em: null };
+    await rodar();
+    expect(gravado()).toMatchObject({ pago_pela_primeira_vez_em: AGORA.toISOString() });
+  });
+
+  it("em atraso depois de pagar: a data já gravada fica, e nem uma leitura que 'esquece' o pagamento a apaga", async () => {
+    const primeira = "2026-08-01T00:00:00.000Z";
+    m.linha = { ...LINHA, pago_pela_primeira_vez_em: primeira };
+    ler.mockResolvedValue(situacao({ emAtraso: true, vencidaDesde: new Date(ha(48)) }));
+    await rodar();
+    expect(gravado()).not.toHaveProperty("pago_pela_primeira_vez_em");
+    vi.clearAllMocks();
+    banco = bancoFalso(responder, rpc);
+    ler.mockResolvedValue(situacao({ existe: false, jaPagou: false, cancelada: true }));
+    await rodar();
+    expect(gravado()).not.toHaveProperty("pago_pela_primeira_vez_em");
+    expect(m.linha?.pago_pela_primeira_vez_em).toBe(primeira);
+  });
+});

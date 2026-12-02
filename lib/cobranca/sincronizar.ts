@@ -58,7 +58,8 @@ const COLUNAS =
   "organization_id, plano_id, plano_agendado_id, estado, trial_ate, provedor, provedor_cliente_id, provedor_assinatura_id, " +
   "vencida_desde, proximo_vencimento, cancela_no_fim, prazo_extra_ate, ultimo_aviso, ultimo_aviso_em, relida_em, " +
   "link_de_pagamento, assinaturas_vivas, checkout_url, checkout_expira_em, checkout_sessao_id, periodo_pago_desde, " +
-  "plano_troca_pendente_id, troca_id, troca_status, troca_pagamento_ref, troca_reserva_ate, pagamento_inicial_pendente, updated_at";
+  "plano_troca_pendente_id, troca_id, troca_status, troca_pagamento_ref, troca_reserva_ate, pagamento_inicial_pendente, " +
+  "pago_pela_primeira_vez_em, updated_at";
 
 interface Linha {
   checkout_url: string | null;
@@ -89,6 +90,8 @@ interface Linha {
   relida_em: string | null;
   link_de_pagamento: string | null;
   assinaturas_vivas: number;
+  /** F4 §5.3: a primeira leitura com `jaPagou`. Nunca apagada aqui (só a publicação teste→produção e a isenção). */
+  pago_pela_primeira_vez_em: string | null;
   /** Carimbado pelo gatilho `fn_touch_updated_at` em TODA escrita: é a versão da linha. */
   updated_at: string;
 }
@@ -248,6 +251,10 @@ export async function sincronizar(
       assinaturas_vivas: r.assinaturasVivas,
       relida_em: lidoEm.toISOString(),
       ...(linha.pagamento_inicial_pendente && situacao.existe ? { pagamento_inicial_pendente: false } : {}),
+      // F4 §5.3 (consulta de assinaturas, `ja_pagou`): a PRIMEIRA leitura que diz
+      // "já pagou" carimba a data, e nenhuma leitura depois a apaga — um provedor
+      // que esquece o histórico não devolve ao teste quem já pagou.
+      ...(situacao.jaPagou && !linha.pago_pela_primeira_vez_em ? { pago_pela_primeira_vez_em: lidoEm.toISOString() } : {}),
       ultimo_erro: r.ultimoErro,
       ultimo_erro_em: r.ultimoErro === null ? null : lidoEm.toISOString(),
       link_de_pagamento: situacao.linkDePagamento,
