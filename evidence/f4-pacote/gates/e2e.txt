@@ -69,3 +69,6 @@ exit=1
 
 ## controle: equipe-no-celular.spec.ts SOZINHA no rkhl, 3 vezes
 1 passed / exit=0 (x3)
+
+## controle: equipe-no-celular.spec.ts SOZINHA na F4 (stack novo em 8ad986e21c), 3 vezes
+1 passed / exit=0 (x3) — a falha da rodada longa depende da ordem (dados deixados por specs anteriores), não da F4
