@@ -4825,10 +4825,10 @@ spec.
 
 | # | Jornada | Status |
 |---|---|---|
-| J77.1 | Sem chave a rota responde 404; o dono escolhe o provedor, clica em "Gerar chave" e a chave aparece uma vez; o banco tem só o SHA-256; a chave abre a rota com a empresa do dono que tem a identidade do provedor; recarregar não mostra a chave | __J77_1__ |
-| J77.2 | Empresa suspensa por cobrança: o admin dela abre `/app/settings/billing` e chega ao "Pagar agora" (com o link da fatura) e ao "Já paguei"; a conferência diz `suspensa`/`cobranca` e `ja_pagou` | __J77_2__ |
-| J77.3 | "Desligar", com confirmação: a mesma chave recebe 401 | __J77_3__ |
-| J77.4 | Administrador de organização (não do servidor) abre a aba e cai em `/admin/forbidden` | __J77_4__ |
+| J77.1 | Sem chave a rota responde 404; o dono escolhe o provedor, clica em "Gerar chave" e a chave aparece uma vez; o banco tem só o SHA-256; a chave abre a rota com a empresa do dono que tem a identidade do provedor; recarregar não mostra a chave | **PASS** — local, 02/12/2026 (`consulta-de-assinaturas.spec.ts` C1). Evidência: `evidence/f4-pacote/1-chave-gerada-uma-vez.png`, `evidence/f4-pacote/2-depois-de-recarregar-sem-a-chave.png` |
+| J77.2 | Empresa suspensa por cobrança: o admin dela abre `/app/settings/billing` e chega ao "Pagar agora" (com o link da fatura) e ao "Já paguei"; a conferência diz `suspensa`/`cobranca` e `ja_pagou` | **PASS** — mesma spec, C2. Que pagar ali reativa sozinho é o passo 8 de `cobranca-revendedor.spec.ts`, rodado no `rkhl` antes de codar (`evidence/f4-pacote/conferencias/`). Evidência: `evidence/f4-pacote/3-suspensa-por-cobranca-chega-ao-pagamento.png` |
+| J77.3 | "Desligar", com confirmação: a mesma chave recebe 401 | **PASS** — mesma spec, C3. Evidência: `evidence/f4-pacote/4-desligada.png` |
+| J77.4 | Administrador de organização (não do servidor) abre a aba e cai em `/admin/forbidden` | **PASS** — mesma spec, C4. Evidência: `evidence/f4-pacote/5-admin-de-organizacao-recusado.png` |
 
 ## Casca — barra lateral durante scroll lock `[P1]`
 
