@@ -395,6 +395,9 @@ Evidência: `.superpowers/evidence/ia-360-w3/`.
 | J8.11 | O aviso respeita o motivo | quem pediu para PARAR recebe confirmação da parada, não oferta de atendente | FAIL(BUG-06) → PASS |
 | J8.12 | O aviso respeita a equipe real | conta sem ninguém configurado não recebe promessa de contato | FAIL(BUG-06) → PASS |
 | J8.13 | A passagem por SENTIMENTO abre item na Central | `triggerHandoff` não abria nenhum — cliente sem resposta E time sem sinal | FAIL(BUG-07) → PASS |
+| J8.14 | A opção "Continuar a conversa assim que a equipe devolver ao automático" aparece no editor do agente, desligada, e sobrevive a salvar e recarregar | `trigger_config.resume_on_handback` lido de volta na tela | PASS — `tests/e2e/retomar-ao-devolver.spec.ts` |
+| J8.15 | Com a opção ligada e a última fala da equipe, "Devolver ao automático" põe UM turno de retomada na fila do agente | `job_queue` `followup_turn` `mode='retomada'` com `source_event_id` = o `ai.handoff_resolved` da devolução | PASS — `tests/e2e/retomar-ao-devolver.spec.ts` |
+| J8.16 | Com o cliente tendo escrito por último, a mesma devolução NÃO põe turno de retomada (o turno de resposta cuida) | nenhum `followup_turn` de retomada para a conversa | PASS — `tests/e2e/retomar-ao-devolver.spec.ts` |
 
 Bugs desta jornada estão detalhados em `HANDOFF-ia-360.md` (BUG-01 a BUG-05) e em
 `HANDOFF-handoff-avisa-o-lead.md` (BUG-06, BUG-07).
@@ -4811,3 +4814,13 @@ evidência em `evidence/f3-login-unico/`. A ponta a ponta com o provedor de verd
 | J76.3 | O clique único `/auth/entrar/<slug>` leva ao mesmo `/authorize`; slug desconhecido é 404 | **PASS** — mesma spec, C4: a resposta da rota é lida sem seguir o redirect (o Playwright não intercepta o destino de redirect feito pelo servidor); chegada de fora recebe a ponte |
 | J76.4 | Perfil › Contas conectadas mostra "E-mail e senha" e "Conectar <nome>"; sem a ligação manual no GoTrue, o clique diz "A instalação não permite conectar contas." | **PASS** — mesma spec, C6 (o pedido de conexão fica gravado). Evidência: `evidence/f3-login-unico/3-perfil-contas-conectadas.png` |
 | J76.5 | O dono vê o provedor e o endereço de volta; o formulário recusa emissor `http://` sem gravar; "Remover" (com confirmação) tira o botão de `/login` na hora | **PASS** — mesma spec, C5. Evidência: `evidence/f3-login-unico/4-admin-entrar-com-outro-sistema.png`, `evidence/f3-login-unico/5-admin-recusa-http.png` |
+
+## Casca — barra lateral durante scroll lock `[P1]`
+
+Spec: `tests/e2e/sidebar-scroll-lock.spec.ts`, incluída na parte 8 do CI.
+
+- Desktop 1280 × 720: rolar Configurações e abrir perfil, seletor de organização e busca; a coordenada vertical da barra lateral deve permanecer igual (tolerância inferior a 1 px).
+- Celular 390 × 844: abrir e fechar a gaveta de navegação, sem rolagem horizontal da página.
+- Conferir também a largura da página no Inbox e na lista de funis.
+- Evidências a partir da raiz do repositório: `evidence/sidebar-scroll-lock/desktop-perfil.png`, `evidence/sidebar-scroll-lock/celular-navegacao.png` e `evidence/sidebar-scroll-lock/medidas-desktop.json`.
+- Resultado: PASS (2 testes, Chromium; 17,6 s) — ambiente isolado com baseline, bootstrap, Supabase, Redis e WAHA locais; sem dados reais do contribuidor.
