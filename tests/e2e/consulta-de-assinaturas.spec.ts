@@ -88,8 +88,11 @@ test.beforeAll(async () => {
   // A identidade do provedor do pacote, como o GoTrue grava na ligação (F3). O
   // usuário já tem a identidade `email`, então a trava da 9510 exige o pedido.
   await pool.query(`insert into public.pedidos_de_conexao_de_conta (user_id, provider) values ($1, $2)`, [cliente.id, PROVEDOR]);
+  // As três datas como o GoTrue grava: sem elas ele não lê o usuário de volta e o
+  // login por senha cai em "Database error querying schema" (medido nesta spec).
   await pool.query(
-    `insert into auth.identities (provider_id, user_id, identity_data, provider) values ($1, $2, $3::jsonb, $4)`,
+    `insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
+     values ($1, $2, $3::jsonb, $4, now(), now(), now())`,
     [`sujeito-${sufixo}`, cliente.id, JSON.stringify({ sub: `sujeito-${sufixo}` }), PROVEDOR],
   );
 
