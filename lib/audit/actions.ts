@@ -1776,6 +1776,12 @@ export const AUDIT_ACTIONS = [
   "auth.conexao_de_conta_pedida",
   /** Perfil › Contas conectadas: uma identidade foi desligada da conta. */
   "auth.conta_desconectada",
+  // CONSULTA DE ASSINATURAS POR OUTRO SISTEMA (F4 §5.2): a chave da instalação que
+  // `GET /api/v1/parceiro/assinaturas` confere. Metadata nunca leva a chave nem o hash.
+  "platform.consulta_assinaturas_chave_gerada",
+  "platform.consulta_assinaturas_desligada",
+  /** O provedor do pacote (`custom:<slug>`) que decide de onde vem o sujeito. */
+  "platform.consulta_assinaturas_provedor_definido",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

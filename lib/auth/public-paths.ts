@@ -72,6 +72,11 @@ export const PUBLIC_PATHS: RegExp[] = [
   // instalação (`TENANT_PROVISIONING_SECRET`), checado dentro da rota, que
   // responde 404 enquanto o segredo não existe. Sem cookie, igual /cron/.
   /^\/api\/v1\/tenants\/provision$/,
+  // Consulta de assinaturas por outro sistema (F4 §5.3): Bearer da chave da
+  // INSTALAÇÃO (`csa_…`, hash em `platform_config`), conferida dentro da rota, que
+  // responde 404 enquanto a chave nunca foi gerada e 401 depois de desligada.
+  // Âncora dos dois lados: só a coleção e o `/conferir`, nada abaixo deles.
+  /^\/api\/v1\/parceiro\/assinaturas(\/conferir)?$/,
   // Relógio Hobby (GitHub Actions / cron-job.org). Auth é Bearer na própria
   // rota — sem isto o proxy devolve 401 e o follow-up waiting_reply nunca anda.
   /^\/api\/v1\/system\/relogio\/tick$/,

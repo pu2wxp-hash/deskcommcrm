@@ -1361,12 +1361,19 @@ jobs:
       # vizinha seguinte vê o `/login` sem o botão. Precisa de
       # `PROVEDORES_PROPRIOS_EMISSOR_TESTE=simulado` no `.env.e2e` (o `e2e:env`
       # já escreve).
+      #
+      # `consulta-de-assinaturas` entrou em 2026-12-02 (F4, critérios 222 e 223,
+      # fork). Liga o módulo de cobrança e grava o provedor do pacote por SQL,
+      # fotografa as linhas da instalação que toca (cobrança e as três da consulta)
+      # e as devolve no fim; cria e apaga a própria empresa, plano e usuário. Não
+      # chama provedor de cobrança: o "Pagar agora" é conferido pelo href.
       SPECS_PARTE_5: >-
         agencias-organizacoes.spec.ts
         extensoes-da-instalacao.spec.ts
         admin-credencial-google.spec.ts
         atalhos-externos-no-menu.spec.ts
         provedores-de-entrada-proprios.spec.ts
+        consulta-de-assinaturas.spec.ts
         admin-gestao-de-tenants.spec.ts
         agenda-primeira-pintura-no-fuso.spec.ts
         agenda-portao-de-hidratacao.spec.ts

@@ -1,0 +1,14 @@
+# pnpm gov:verify — HEAD 268d09138d (antes do conserto de evidencia-citada em eed191f388)
+ FAIL  |cercas| tests/unit/evidencia-citada.test.ts > evidência citada > nenhuma imagem versionada fica sem documento que a justifique
+ FAIL  |cercas| tests/unit/gatilho-dos-jobs-de-entrega.test.ts > nenhum job pode ser desligado por uma condição — `skipped` conta como verde > todo job declara seu gatilho neste mapa — nenhum entra nem sai sem passar por aqui
+ FAIL  |cercas| tests/unit/workflows-tem-permissions.test.ts > workflows declaram o privilégio do GITHUB_TOKEN > escopo de escrita só existe com justificativa escrita aqui
+ FAIL  |produto| tests/unit/token-por-area/leads.test.ts > leads e lead-captures aceitam token > POST /api/v1/leads/a1111111-1111-4111-8111-111111111111/field-proposals/a6666666-6666-4666-8666-aaaaaaaaaaaa: token de A alcança o recurso de A
+ FAIL  |produto| tests/unit/token-por-area/leads.test.ts > leads e lead-captures aceitam token > POST /api/v1/leads/a1111111-1111-4111-8111-111111111111/field-proposals/a6666666-6666-4666-8666-aaaaaaaaaaaa: sessão continua com o mesmo portão
+ FAIL  |produto| tests/unit/token-por-area/leads.test.ts > o ramo do token em leads e lead-captures > POST /api/v1/leads/[id]/field-proposals/[pid]: decisão grava com actor null
+ Test Files  4 failed | 4134 passed | 1 skipped (4139)
+      Tests  6 failed | 48573 passed | 1 expected fail | 15 skipped (48595)
+exit=1
+
+# depois do conserto: pnpm vitest run tests/unit/evidencia-citada.test.ts
+      Tests  82 passed (82)
+exit=0

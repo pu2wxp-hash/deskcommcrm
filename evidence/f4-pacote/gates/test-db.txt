@@ -1,0 +1,18 @@
+# pnpm test:db (oficial) — para no passo da tag v1.63.0, ausente do fork
+(1 row)
+
+    ✓ update ok (zero erro na re-aplicação)
+==> conferência de isolamento do update.sh (checkout, última release, v1.63.0)
+    ✓ update.sh deste checkout: 208 regras declaradas, todas no banco
+    ✓ update.sh da última release (v1.125.0): 208 regras declaradas, todas no banco
+fatal: couldn't find remote ref refs/tags/v1.63.0
+fatal: invalid object name 'v1.63.0'.
+  ✗ update.sh da v1.63.0 (sem filtro por tabela): não achei a conferência entre os marcadores em /tmp/deskcomm-update-sh.BlOOiA/v1.63.0
+==> teardown: removendo container deskcomm-test-db-11675
+ ELIFECYCLE  Command failed with exit code 1.
+exit=1
+
+# cópia do test:db sem o passo v1.63.0 (scripts/test-db.sh com esse bloco removido)
+ Test Files  722 passed (722)
+      Tests  6021 passed | 1 expected fail | 1 skipped (6023)
+exit=0
