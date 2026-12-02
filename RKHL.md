@@ -106,6 +106,31 @@ o contém chegar pelo sync.
   número, conferir que só uma das duas fica no baseline. **Na VPS:** gravar
   `GOTRUE_SECURITY_MANUAL_LINKING_ENABLED=true` no `.env` do Supabase e recriar o auth (F3 §7.3).
 
+- **Consulta de assinaturas por outro sistema (F4 Parte B)** — do ramo
+  `feat/f4-consulta-assinaturas`; fragmento `.changes/consulta-de-assinaturas-por-outro-sistema.md`.
+  **O PR no autor ainda não foi aberto** (sai depois da prova, com o OK do Luciano). Cobrança ›
+  Outro sistema gera a chave da instalação (`csa_…`, só o SHA-256 em `platform_config`), escolhe o
+  provedor do pacote (um `custom:*` da F3) e desliga; `GET /api/v1/parceiro/assinaturas` e `POST
+  .../conferir` entregam o retrato da cobrança que o SPY consulta a cada minuto. O código não diz
+  "RKHL". Arquivos: `supabase/migrations/20261202120000_9511_consulta_de_assinaturas_por_outro_sistema.sql`
+  e o apêndice dela no `supabase/baseline.sql` (antes do bloco da 9243), `tests/invariants/consulta-de-assinaturas.test.ts`,
+  `lib/cobranca/consulta-de-assinaturas.ts`, `lib/cobranca/sincronizar.ts` (+ teste) e
+  `app/api/v1/admin/cobranca/conexao/route.ts` (+ teste) para `pago_pela_primeira_vez_em`,
+  `app/api/v1/parceiro/assinaturas/` (`route.ts`, `_porta.ts`, `conferir/route.ts`, teste),
+  `lib/auth/public-paths.ts`, `tests/unit/suporte-cobertura-de-efeitos.test.ts` (exceção do POST de
+  leitura), `app/actions/admin/consultaDeAssinaturas.ts` (+ teste), `app/admin/(protected)/cobranca/`
+  (`_abas-lista.ts`, `_abas.tsx`, `_outro-sistema.tsx`, `page.tsx`), `lib/audit/actions.ts`,
+  `lib/database.types.ts`, `lib/i18n/consulta-de-assinaturas.ts` e `lib/i18n/dicionario.ts`,
+  `docs/saas/cobranca.md` (seção "Outro sistema consulta as assinaturas"),
+  `tests/e2e/consulta-de-assinaturas.spec.ts` (e a linha dela em `.github/workflows/e2e.yml`),
+  `evidence/f4-pacote/`, `docs/architecture/consulta-de-assinaturas.architecture.json` e a J77 de
+  `docs/testing/user-journey-map.md`.
+
+  **No sync com a release do autor que contém o recurso:** resolver a favor do autor, tirar esta
+  entrada e apagar o fragmento; se a migration do autor tiver outro número, conferir que só uma
+  das duas fica no baseline. **Na VPS:** nada no `.env` — a chave e o provedor vivem no banco,
+  pela tela (F4 §7, passo 5).
+
 Para conferir (troque `vX.Y.Z` pela versão do autor em que o `rkhl` está). A saída lista o
 `RECADO_AO_FORK` de cima **e** os arquivos dos recursos adiantados; nada além deles:
 

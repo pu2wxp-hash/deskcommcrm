@@ -4815,6 +4815,21 @@ evidência em `evidence/f3-login-unico/`. A ponta a ponta com o provedor de verd
 | J76.4 | Perfil › Contas conectadas mostra "E-mail e senha" e "Conectar <nome>"; sem a ligação manual no GoTrue, o clique diz "A instalação não permite conectar contas." | **PASS** — mesma spec, C6 (o pedido de conexão fica gravado). Evidência: `evidence/f3-login-unico/3-perfil-contas-conectadas.png` |
 | J76.5 | O dono vê o provedor e o endereço de volta; o formulário recusa emissor `http://` sem gravar; "Remover" (com confirmação) tira o botão de `/login` na hora | **PASS** — mesma spec, C5. Evidência: `evidence/f3-login-unico/4-admin-entrar-com-outro-sistema.png`, `evidence/f3-login-unico/5-admin-recusa-http.png` |
 
+## J77 — Outro sistema consulta as assinaturas (consulta de assinaturas, F4) `[P1]`
+
+O dono da instalação abre Cobrança › Outro sistema, escolhe o provedor do pacote (um provedor de
+entrada da J76) e gera a chave que o outro sistema usa para perguntar como está a cobrança de cada
+empresa. Spec: `tests/e2e/consulta-de-assinaturas.spec.ts`; evidência em `evidence/f4-pacote/`.
+A ponta a ponta com o SPY e o Asaas em sandbox (critério 225 da F4) é feita em produção, fora desta
+spec.
+
+| # | Jornada | Status |
+|---|---|---|
+| J77.1 | Sem chave a rota responde 404; o dono escolhe o provedor, clica em "Gerar chave" e a chave aparece uma vez; o banco tem só o SHA-256; a chave abre a rota com a empresa do dono que tem a identidade do provedor; recarregar não mostra a chave | __J77_1__ |
+| J77.2 | Empresa suspensa por cobrança: o admin dela abre `/app/settings/billing` e chega ao "Pagar agora" (com o link da fatura) e ao "Já paguei"; a conferência diz `suspensa`/`cobranca` e `ja_pagou` | __J77_2__ |
+| J77.3 | "Desligar", com confirmação: a mesma chave recebe 401 | __J77_3__ |
+| J77.4 | Administrador de organização (não do servidor) abre a aba e cai em `/admin/forbidden` | __J77_4__ |
+
 ## Casca — barra lateral durante scroll lock `[P1]`
 
 Spec: `tests/e2e/sidebar-scroll-lock.spec.ts`, incluída na parte 8 do CI.

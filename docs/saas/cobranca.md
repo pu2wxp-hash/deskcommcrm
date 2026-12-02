@@ -266,6 +266,38 @@ linha por empresa que paga, com **Copiar link de pagamento**.
 **Desligar** a cobrança faz os limites dos planos deixarem de valer e libera as empresas
 suspensas por falta de pagamento (a tela mostra quantas). Nada é cancelado no provedor.
 
+## Outro sistema consulta as assinaturas
+
+Quando você vende este CRM num pacote com outro sistema, o outro sistema pode **perguntar** como
+está a cobrança de cada empresa, para seguir o mesmo plano e a mesma suspensão. Ele só lê: nada
+aqui muda a cobrança, e o CRM não manda nada para fora.
+
+Em **Cobrança › Outro sistema**:
+
+- **Provedor do pacote** — o provedor de entrada (cadastrado em *Entrar com outro sistema*) pelo
+  qual as pessoas do outro sistema entram aqui. Ele diz quem é o dono de cada empresa lá. Só
+  sai na consulta "o que mudou" a empresa cujo dono já ligou a conta desse provedor.
+- **Gerar chave** — a chave aparece **uma vez**; copie e cole no outro sistema. No banco fica só
+  o resumo (SHA-256). Gerar de novo invalida a anterior.
+- **Desligar** — a consulta passa a recusar qualquer chave (401) e o outro sistema fica com o
+  último estado que viu.
+- **Situação** — a última consulta recebida (data e quantas empresas), atualizada no máximo uma
+  vez por minuto.
+
+O contrato, para quem programa o outro sistema (versão 1):
+
+- `GET /api/v1/parceiro/assinaturas?desde=<ISO>&limite=<1..200>&cursor=<opaco>` — o que mudou
+  desde `desde`, na ordem (atualizado_em, id), com `meta.cursor` e `meta.has_more`. Com `cursor`,
+  o `desde` é ignorado.
+- `POST /api/v1/parceiro/assinaturas/conferir` com `{ "ids": ["uuid", …] }` (até 200) — uma a
+  uma; empresa que não existe mais volta `{ "id", "apagada": true, "lido_em" }`.
+- `Authorization: Bearer csa_…` sempre; chave na URL é recusada com 400. Nunca gerada: 404.
+  Chave errada ou desligada: 401. Até 120 consultas por minuto.
+- Cada empresa traz `lido_em` (aplique só o retrato mais novo), `dono` (`provedor` e `sujeito`,
+  o id da pessoa no outro sistema), `assinatura` (`{ "isenta": true }` ou plano, estado, fim do
+  teste e `ja_pagou`) e `operacao` (`suspensa` e `tipo_de_suspensao`). Nunca vão e-mail, CPF/CNPJ,
+  dado do provedor de cobrança nem preço.
+
 ## Nota fiscal
 
 O DeskcommCRM **não emite nota fiscal**, com nenhum dos dois provedores. Emitir é obrigação

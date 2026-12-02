@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Consulta de assinaturas por outro sistema",
+    "subtitle": "Um sistema parceiro pergunta, com a chave da instalação, como está a cobrança de cada empresa; o CRM só lê (F4)",
+    "output": "consulta-de-assinaturas.html",
+    "quality_profile": "standard"
+  },
+  "lanes": [
+    { "id": "humano", "label": "Pessoa" },
+    { "id": "parceiro", "label": "Outro sistema" },
+    { "id": "app", "label": "App" },
+    { "id": "db", "label": "Banco" }
+  ],
+  "mainPath": ["aba", "acoes", "config", "porta", "rota", "funcao", "retrato"],
+  "nodes": [
+    { "id": "aba", "lane": "humano", "col": 0, "type": "ui", "label": "/admin/cobranca › Outro sistema", "sublabel": "_abas-lista.ts; só com o módulo de cobrança ligado; situação, provedor do pacote, Gerar chave (uma vez), Desligar" },
+    { "id": "acoes", "lane": "app", "col": 1, "type": "service", "label": "gerarChaveDaConsulta / desligarConsulta / definirProvedorDoPacote", "sublabel": "escritaDeAdminOuRecusa + recusa em suporte + módulo ligado; audita platform.consulta_assinaturas_*" },
+    { "id": "config", "lane": "db", "col": 2, "type": "database", "label": "platform_config (3 linhas)", "sublabel": "CONSULTA_ASSINATURAS_CHAVE_SHA256 (hash ou 'desligada'), _PROVEDOR (custom:*), _ULTIMA (≤ 1 escrita/min)" },
+    { "id": "provedores", "lane": "app", "col": 1, "type": "service", "label": "provedoresDoAdmin (F3)", "sublabel": "os custom:* do GoTrue que o seletor oferece" },
+    { "id": "spy", "lane": "parceiro", "col": 3, "type": "external", "label": "relógio do sistema parceiro", "sublabel": "a cada minuto o 'desde'; a cada hora a conferência por id" },
+    { "id": "porta", "lane": "app", "col": 4, "type": "service", "label": "app/api/v1/parceiro/assinaturas/_porta.ts", "sublabel": "chave na URL → 400; nunca gerada → 404; falhas/IP → 429; hash + timingSafeEqual → 401; 120/min" },
+    { "id": "rota", "lane": "app", "col": 5, "type": "service", "label": "GET /api/v1/parceiro/assinaturas · POST .../conferir", "sublabel": "public-paths âncorado; cursor base64url+HMAC; ok()/fail(); lib/cobranca/consulta-de-assinaturas.ts" },
+    { "id": "funcao", "lane": "db", "col": 6, "type": "database", "label": "fn_parceiro_assinaturas_desde", "sublabel": "security definer, só service_role; desde = maior entre assinatura, empresa, vínculos e identidade do provedor" },
+    { "id": "dono", "lane": "db", "col": 7, "type": "database", "label": "fn_dono_da_empresa_para_consulta", "sublabel": "admin ativo mais antigo, sem admin da plataforma nem provisório — a régua de emailDoAdminDaEmpresa" },
+    { "id": "pago", "lane": "db", "col": 6, "type": "database", "label": "cobranca_assinaturas.pago_pela_primeira_vez_em", "sublabel": "ja_pagou; carimbada por sincronizar; zerada na publicação teste→produção" },
+    { "id": "sincronizar", "lane": "app", "col": 5, "type": "service", "label": "lib/cobranca/sincronizar.ts", "sublabel": "a primeira leitura do provedor com jaPagou carimba a coluna" },
+    { "id": "retrato", "lane": "parceiro", "col": 8, "type": "external", "label": "retrato por empresa", "sublabel": "lido_em, dono {provedor, sujeito}, assinatura, operacao; nunca e-mail, documento nem preço" },
+    { "id": "auditoria", "lane": "db", "col": 2, "type": "database", "label": "api_audit_log", "sublabel": "chave_gerada, desligada, provedor_definido — sem chave nem hash" }
+  ],
+  "edges": [
+    { "from": "aba", "to": "acoes" },
+    { "from": "acoes", "to": "config" },
+    { "from": "acoes", "to": "auditoria" },
+    { "from": "aba", "to": "provedores" },
+    { "from": "spy", "to": "porta" },
+    { "from": "porta", "to": "config" },
+    { "from": "porta", "to": "rota" },
+    { "from": "rota", "to": "funcao" },
+    { "from": "funcao", "to": "dono" },
+    { "from": "funcao", "to": "pago" },
+    { "from": "sincronizar", "to": "pago" },
+    { "from": "rota", "to": "config" },
+    { "from": "rota", "to": "retrato" },
+    { "from": "config", "to": "aba" }
+  ]
+}
