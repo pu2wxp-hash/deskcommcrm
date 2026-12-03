@@ -175,7 +175,7 @@ jobs:
             APP_VERSION=${{ needs.conferir.outputs.versao }}
             NODE_HEAP_MB=6144
           cache-from: type=gha,scope=rkhl-${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=rkhl-${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=rkhl-${{ matrix.name }},ignore-error=true
       - name: O BUILD_ID do servidor bate com o de .next/static?
         if: matrix.name == 'deskcommcrm'
         env:
