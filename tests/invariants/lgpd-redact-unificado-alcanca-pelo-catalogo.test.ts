@@ -247,6 +247,16 @@ const DECISOES: Record<string, Decisao> = {
     razao: "0482 (grupos na inbox, #1647): subject é o NOME do grupo e vira null; contact_id aponta para o placeholder do grupo (contacts.kind = 'whatsapp_group'), e número, conversa e liga/desliga ficam. O que o TITULAR escreveu em grupo é redigido pelo gatilho fn_redigir_conversas_ao_anonimizar, em messages.",
   },
   // ── redigir pela virada de is_anonymized (gatilho) ────────────────────────
+  bling_compradores: {
+    decidida: "redigir",
+    caminho: "gatilho",
+    razao:
+      "9623 (MP1): `trg_bling_ao_anonimizar`, em `contacts` AFTER UPDATE OF is_anonymized, deixa o comprador " +
+      "ignorado para sempre, apaga CPF (hash e cifra), CNPJ, nome, dados de contato e agregados, apaga as linhas " +
+      "de `bling_pedidos` dele e troca o `doc_hash` por marca HMAC com sal por linha em `bling_marcas`. Os ids de " +
+      "contato do Bling ficam como marca (ids internos, sem dado pessoal), para a leitura seguinte não recriar. " +
+      "Prova em tests/invariants/bling-compradores.test.ts.",
+  },
   vendas_registradas: {
     decidida: "redigir",
     caminho: "gatilho",

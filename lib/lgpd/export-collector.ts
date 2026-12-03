@@ -170,6 +170,39 @@ export interface OrderRow {
   ordered_at: string | null;
 }
 
+/**
+ * Compradores dos marketplaces lidos do Bling (MP1). A ficha do comprador e os
+ * pedidos dele, como a integração os guarda — o mesmo conjunto que o gatilho
+ * `trg_bling_ao_anonimizar` apaga. Sem hash nem documento cifrado: o titular
+ * recebe o que se sabe dele, não as chaves internas de deduplicação.
+ */
+export interface BlingCompradorRow {
+  id: string;
+  doc_tipo: string;
+  tipo_pessoa: string | null;
+  nome: string | null;
+  cnpj: string | null;
+  dados: unknown;
+  agregados: unknown;
+  ignorado: boolean;
+  ignorado_motivo: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BlingPedidoRow {
+  id: number;
+  numero: string | null;
+  numero_loja: string | null;
+  data: string;
+  total: number | string;
+  loja_id: number;
+  contato_nome: string | null;
+  detalhe: unknown;
+  excluido: boolean;
+  contou_em: string | null;
+}
+
 export interface ActivityRow {
   id: string;
   lead_id: string | null;
@@ -821,6 +854,9 @@ export interface ExportPayload {
   amigo_vinculos?: { connection_id: string; patient_id: number; lead_id: string | null }[];
   lead_field_proposals: LeadFieldProposalRow[];
   orders: OrderRow[];
+  /** MP1: opcionais — payload gerado antes da 9623 não os tem. */
+  bling_compradores?: BlingCompradorRow[];
+  bling_pedidos?: BlingPedidoRow[];
   activities: ActivityRow[];
   checkpoints: CheckpointRow[];
   /** Opcionais: payload gerado antes da 9095 não os tem. */
@@ -1757,6 +1793,37 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
         currency: o.currency,
         ordered_at: o.ordered_at,
       }));
+    }
+  }
+
+  // Compradores dos marketplaces (Bling, MP1): a ficha do comprador ligada ao
+  // contato e os pedidos dele. Só pelo contato — o comprador sem ficha não tem
+  // por onde ser achado a partir do titular, e o documento está em hash.
+  let bling_compradores: BlingCompradorRow[] = [];
+  let bling_pedidos: BlingPedidoRow[] = [];
+  if (contactId) {
+    const { data: compradores, error: erroCompradores } = await admin
+      .from("bling_compradores")
+      .select("id, doc_tipo, tipo_pessoa, nome, cnpj, dados, agregados, ignorado, ignorado_motivo, created_at, updated_at")
+      .eq("organization_id", organizationId)
+      .eq("contact_id", contactId)
+      .limit(50);
+    if (erroCompradores) throw new Error(`bling_compradores_export_load_failed: ${erroCompradores.message}`);
+    bling_compradores = (compradores ?? []) as BlingCompradorRow[];
+    const ids = bling_compradores.map((c) => c.id);
+    if (ids.length > 0) {
+      const { data: pedidos, error: erroPedidos } = await admin
+        .from("bling_pedidos")
+        .select("id, numero, numero_loja, data, total, loja_id, contato_nome, detalhe, excluido, contou_em")
+        .eq("organization_id", organizationId)
+        .in("comprador_id", ids)
+        .order("data", { ascending: false })
+        .limit(2000);
+      if (erroPedidos) throw new Error(`bling_pedidos_export_load_failed: ${erroPedidos.message}`);
+      if (pedidos) {
+        conferirTeto("bling_pedidos", pedidos, 2000);
+        bling_pedidos = pedidos as BlingPedidoRow[];
+      }
     }
   }
 
@@ -2774,6 +2841,9 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     ...(cadenciasInstaladas ? { cadencias_inscricoes, cadencias_eventos } : {}),
     ...(amigoInstalado ? { amigo_vinculos } : {}),
     orders,
+    // Só quando há linhas: o arquivo de quem não comprou em marketplace segue
+    // o de antes (a mesma regra de `calendar_waitlist`).
+    ...(bling_compradores.length > 0 ? { bling_compradores, bling_pedidos } : {}),
     activities,
     checkpoints,
     mcp_pedidos_de_acesso: mcpPedidos,

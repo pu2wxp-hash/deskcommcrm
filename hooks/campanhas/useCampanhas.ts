@@ -100,6 +100,8 @@ export interface PreviaDaAudiencia {
   motivos: Record<string, number>;
   /** O recorte bateu o teto de 20.000 negócios e há linha além dele (#2404). */
   truncado: boolean;
+  /** Compradores dos marketplaces (`mkt`) que entraram; só conta quando o filtro os pede. */
+  compradores_mkt?: number;
   amostra: Array<{ nome: string | null; motivo: string | null }>;
   legenda: Record<string, string>;
 }

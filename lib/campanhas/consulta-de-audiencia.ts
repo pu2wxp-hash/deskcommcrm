@@ -18,6 +18,7 @@ import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { recusouMarketing, type CandidatoDaAudiencia } from "./elegibilidade";
 import { camposUsadosNoTexto, type CamposPersonalizados } from "./renderizador";
 import { buscaEmLotes } from "@/lib/supabase/em-lotes";
+import { TERMOS_FORA_BLING_SEM_CONVERSA } from "@/lib/bling/fora-sem-conversa";
 
 /**
  * O teto de linhas por resposta do PostgREST (`max_rows` em `supabase/config.toml`).
@@ -58,6 +59,8 @@ function avancou(anterior: CursorDeLeitura, novo: CursorDeLeitura, ordem: "asc" 
 
 interface LinhaDeContato {
   id: string;
+  /** Só quando o filtro pede compradores dos marketplaces — para contá-los. */
+  tags?: string[] | null;
   /** Carimbado porque a ordem GLOBAL do recorte é (`created_at`, `id`). */
   created_at: string;
   name: string | null;
@@ -101,13 +104,24 @@ export async function buscarCandidatos(
      */
     lerCamposDoNegocio?: boolean;
   },
-): Promise<{ candidatos: CandidatoDaAudiencia[]; truncado: boolean }> {
+): Promise<{
+  candidatos: CandidatoDaAudiencia[];
+  truncado: boolean;
+  /** Quantos candidatos são compradores dos marketplaces (`mkt`), quando o filtro os pede (MP1, D9). */
+  compradoresMkt: number;
+}> {
   const { organizationId, filtro, agora } = entrada;
   // O corpo entra SÓ para decidir se as colunas de campo personalizado valem a
   // consulta: texto de `{{nome}}` não puxa jsonb de 5.000 linhas em toda prévia.
   const doTexto = camposUsadosNoTexto(entrada.corpo ?? "");
   const camposDoTexto = { ...doTexto, lead: doTexto.lead || entrada.lerCamposDoNegocio === true };
-  const colunasDeContato = camposDoTexto.contato ? ", custom_fields" : "";
+  // Compradores dos marketplaces (MP1, D9): as fichas do Bling que nunca
+  // conversaram só entram quando o filtro pede `mkt` (ou uma `mkt:*`) de
+  // propósito — e aí a prévia conta quantas entraram.
+  const pedeCompradores = [...filtro.com_todas_tags, ...filtro.com_alguma_tag].some(
+    (tag) => tag === "mkt" || tag.startsWith("mkt:"),
+  );
+  const colunasDeContato = (camposDoTexto.contato ? ", custom_fields" : "") + (pedeCompradores ? ", tags" : "");
 
   // ─── Os contatos que têm negócio no recorte ───
   // Consulta separada, e não `join` embutido do PostgREST: o mesmo contato tem N
@@ -172,7 +186,7 @@ export async function buscarCandidatos(
     idsPorNegocio = [...new Set(linhasDeNegocio.map((l) => l.contact_id))];
     // Recorte de negócio que não achou ninguém é recorte vazio, não recorte
     // ausente: seguir sem o `in` devolveria a organização inteira.
-    if (idsPorNegocio.length === 0) return { candidatos: [], truncado };
+    if (idsPorNegocio.length === 0) return { candidatos: [], truncado, compradoresMkt: 0 };
   }
 
   // ─── A consulta de contatos ───
@@ -203,6 +217,7 @@ export async function buscarCandidatos(
       consulta = consulta.not("tags", "ov", `{${filtro.sem_tags.map(citar).join(",")}}`);
     }
     if (filtro.origens.length > 0) consulta = consulta.in("source", filtro.origens);
+    if (!pedeCompradores) consulta = consulta.or(TERMOS_FORA_BLING_SEM_CONVERSA);
     if (filtro.sem_interacao_ha_dias !== null) {
       const limite = limiteDeSilencio(filtro.sem_interacao_ha_dias, agora).toISOString();
       // Quem nunca interagiu ENTRA no recorte de silêncio: `last_activity_at` nulo
@@ -319,6 +334,7 @@ export async function buscarCandidatos(
       ...(leads ? { lead: leads.get(l.id) ?? null } : {}),
     })),
     truncado,
+    compradoresMkt: pedeCompradores ? linhas.filter((l) => (l.tags ?? []).includes("mkt")).length : 0,
   };
 }
 

@@ -1789,6 +1789,20 @@ export const AUDIT_ACTIONS = [
   "channel.webchat_key_rotated",
   // Pausa do chat: emitida só quando o valor MUDA. Metadata leva o canal e o novo valor.
   "channel.webchat_paused",
+  // Compradores dos marketplaces lidos do Bling (MP1). Metadata nunca leva token,
+  // credencial, documento nem nome de comprador: só ids, contagens e a fase.
+  "bling.connected",
+  /** Credenciais do aplicativo gravadas (cifradas). Metadata vazia. */
+  "bling.credentials_saved",
+  /** Mapas, situações, famílias, faixas ou teto: só os NOMES dos campos. */
+  "bling.config_updated",
+  "bling.disconnected",
+  "bling.account_switched",
+  "bling.import_confirmed",
+  /** Cron: só quando a execução escreveu fora de `bling_*` (ficha, negócio, funil). */
+  "bling.run_completed",
+  "bling.buyer_released",
+  "bling.sent_to_pipeline",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

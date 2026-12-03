@@ -42,7 +42,7 @@ import { useHierarquiaDoAnuncio } from "@/hooks/contacts/useHierarquiaDoAnuncio"
 import { useContactTagVocabulary } from "@/hooks/contacts/useContactTagVocabulary";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useDefaultPipeline } from "@/hooks/pipelines/useDefaultPipeline";
-import { camposDoFunil, camposPorEscopo } from "@/lib/leads/campos-do-funil";
+import { useCamposDeContatoDaOrg } from "@/hooks/contacts/useCamposDeContatoDaOrg";
 import { canonicalTagsDoFunil } from "@/lib/contacts/etiquetas";
 import { ROLE_RANK, roleAtLeast } from "@/lib/auth/types";
 import { TimelineView } from "@/components/contacts/TimelineView";
@@ -54,6 +54,7 @@ import { NiveisDaOrigem } from "@/components/contacts/NiveisDaOrigem";
 import { PropostasDeDado } from "@/components/contacts/PropostasDeDado";
 import { RoteirosDoContato } from "@/components/contacts/RoteirosDoContato";
 import { UltimasComprasDoContato } from "@/components/contacts/UltimasCompras";
+import { PedidosDosMarketplacesDoContato } from "@/components/contacts/PedidosDosMarketplaces";
 import { ConversaNoDossie } from "@/components/kanban/ConversaNoDossie";
 import { nomeDoContato, rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { ORIGEM_AGENDA_DO_CELULAR, origemDoContato } from "@/lib/leads/origem-do-contato";
@@ -96,6 +97,7 @@ export function ContactDetailClient({
   // As DEFINIÇÕES continuam no funil (`crm_pipelines.settings.fields[]`) — só o
   // VALOR mora no contato. `camposDoFunil` é o mesmo leitor que o Kanban usa.
   const pipelineQuery = useDefaultPipeline(Boolean(activeOrg));
+  const camposDeContato = useCamposDeContatoDaOrg(Boolean(activeOrg?.orgId));
   // As duas fontes do autocompletar de etiquetas (issue #2732). Os dois hooks
   // ficam ANTES dos early returns pelo mesmo motivo do `desbloquear` abaixo:
   // chamá-los depois mudaria a ordem dos hooks entre renderizações.
@@ -642,6 +644,13 @@ export function ContactDetailClient({
               <UltimasComprasDoContato contactId={contactId} />
             </div>
           )}
+          {/* Os pedidos que o Bling trouxe (MP1, D8): separados de "Últimas
+              compras", que são negócios ganhos. Some quando não há pedido. */}
+          {!contact.is_anonymized && (
+            <div className="mt-4">
+              <PedidosDosMarketplacesDoContato contactId={contactId} />
+            </div>
+          )}
           {/*
             O que os módulos de dados instalados guardam sobre esta pessoa. A lista vem do servidor e
             é vazia quando não há módulo com ficha de contato — então quem não instalou nada não vê
@@ -758,11 +767,11 @@ export function ContactDetailClient({
         contact={contact}
         open={editOpen}
         onOpenChange={setEditOpen}
-        customFieldDefs={camposPorEscopo(
-          camposDoFunil(pipelineQuery.data?.pipeline.settings ?? null),
-          "contato",
-        )}
-        funilDosCampos={pipelineQuery.data?.pipeline ?? null}
+        // A UNIÃO dos campos de contato de todos os funis (MP1, D7) — a mesma
+        // régua do servidor ao gravar (`camposPorEscopoDosFunis`). Só o funil
+        // padrão escondia, por exemplo, os campos do funil MktPlaces.
+        customFieldDefs={camposDeContato.data ?? []}
+        camposDeTodosOsFunis
         vocabulario={vocabularioDeEtiquetas.data}
         canonicalTags={canonicalTags}
       />

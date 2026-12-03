@@ -483,6 +483,11 @@ export function NovaCampanha({ emailLigado = false }: { emailLigado?: boolean })
             ))}
           </ul>
         )}
+        {(previa.data?.compradores_mkt ?? 0) > 0 && (
+          <p className="text-sm text-muted-foreground" data-testid="campanha-compradores-mkt">
+            {previa.data!.compradores_mkt} {t("compradores dos marketplaces (mkt) entraram nesta audiência")}
+          </p>
+        )}
         {previa.data?.truncado && (
           <p className="text-sm text-amber-600">
             {t(

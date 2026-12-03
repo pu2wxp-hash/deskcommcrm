@@ -109,6 +109,9 @@ export const PUBLIC_PATHS: RegExp[] = [
   // volta do Google não tem, e não pode ter, o cookie.
   /^\/api\/v1\/plataformas-de-anuncio\/google\/callback$/,
   /^\/api\/v1\/integrations\/nuvemshop\/callback$/,
+  // MP1: volta do OAuth do Bling. O handler confere o state assinado, queima o
+  // nonce e revalida que quem volta ainda é admin da organização.
+  /^\/api\/v1\/integrations\/bling\/callback$/,
   /^\/api\/internal\//,
   // `/api/mcp` e o OAuth dele (`/api/mcp/oauth/{register,authorize,token,revoke}`,
   // migration 9390): bearer ou nenhuma sessão por natureza. A autoridade mora

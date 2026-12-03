@@ -1,0 +1,242 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Compradores dos marketplaces pelo Bling",
+    "subtitle": "O CRM só LÊ o Bling: compradores do ML, Shopee, Amazon e Magalu viram fichas marcadas; os que mais gastaram vão ao funil MktPlaces (MP1)",
+    "output": "compradores-dos-marketplaces.html",
+    "quality_profile": "standard"
+  },
+  "lanes": [
+    {
+      "id": "humano",
+      "label": "Pessoa"
+    },
+    {
+      "id": "bling",
+      "label": "Bling"
+    },
+    {
+      "id": "app",
+      "label": "App"
+    },
+    {
+      "id": "db",
+      "label": "Banco"
+    }
+  ],
+  "mainPath": [
+    "tela",
+    "conexao",
+    "cron",
+    "motor",
+    "api",
+    "tabelas",
+    "fichas",
+    "contatos",
+    "funil",
+    "quadro"
+  ],
+  "nodes": [
+    {
+      "id": "tela",
+      "lane": "humano",
+      "col": 0,
+      "type": "ui",
+      "label": "/app/integrations/bling",
+      "sublabel": "só admin; credenciais, Conectar, ensaio, Importar, mapas de lojas e situações, Levar ao funil, ignorados"
+    },
+    {
+      "id": "conexao",
+      "lane": "app",
+      "col": 1,
+      "type": "service",
+      "label": "lib/bling/conexao.ts + callback",
+      "sublabel": "OAuth com state assinado e nonce; uma conta por instalação; tokens cifrados; renovação com trava"
+    },
+    {
+      "id": "cron",
+      "lane": "app",
+      "col": 2,
+      "type": "service",
+      "label": "POST /api/v1/cron/bling",
+      "sublabel": "1/min pelo scheduler; piso ocioso; rodízio de 45 s (lib/bling/rodada.ts); audita bling.run_completed só com efeito"
+    },
+    {
+      "id": "motor",
+      "lane": "app",
+      "col": 3,
+      "type": "service",
+      "label": "lib/bling/motor.ts",
+      "sublabel": "uma fase por chamada: lendo → aguardando_importar → materializando → recálculo diário → em dia; teto diário e 429"
+    },
+    {
+      "id": "api",
+      "lane": "bling",
+      "col": 4,
+      "type": "external",
+      "label": "API v3 do Bling",
+      "sublabel": "só GET; pedidos, contatos, canais, situações, produtos"
+    },
+    {
+      "id": "tabelas",
+      "lane": "db",
+      "col": 5,
+      "type": "database",
+      "label": "bling_* (migration 9623)",
+      "sublabel": "conexões, estado, compradores (doc em HMAC), pedidos, envios ao funil, execuções; RLS por organização"
+    },
+    {
+      "id": "fichas",
+      "lane": "db",
+      "col": 6,
+      "type": "database",
+      "label": "contacts + contact_phones + orders",
+      "sublabel": "marcações mkt:*, campos (Bling) do funil; nunca sobrescreve; pedidos bling:<empresa>:<id>"
+    },
+    {
+      "id": "contatos",
+      "lane": "humano",
+      "col": 7,
+      "type": "ui",
+      "label": "Contatos ?tag=mkt:* e a ficha",
+      "sublabel": "Pedidos dos marketplaces (Bling); botão Levar ao funil"
+    },
+    {
+      "id": "funil",
+      "lane": "app",
+      "col": 8,
+      "type": "service",
+      "label": "lib/bling/levar-ao-funil.ts",
+      "sublabel": "prévia, teto 300 e 50 por chamada, pelos que mais gastaram; createLeadHandler; pulos já em atendimento / já no funil"
+    },
+    {
+      "id": "quadro",
+      "lane": "humano",
+      "col": 9,
+      "type": "ui",
+      "label": "Quadro MktPlaces › Selecionado",
+      "sublabel": "/app/pipelines/<id>"
+    },
+    {
+      "id": "avisos",
+      "lane": "app",
+      "col": 6,
+      "type": "service",
+      "label": "Central de avisos (bling_aviso)",
+      "sublabel": "loja nova pendente, sumidos acima de 2%, reconectar"
+    },
+    {
+      "id": "lgpd",
+      "lane": "app",
+      "col": 7,
+      "type": "service",
+      "label": "export e redação LGPD",
+      "sublabel": "export com comprador e pedidos sem hash; anonimizado vira ignorado para sempre"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "tela",
+      "to": "conexao",
+      "label": "salvar credenciais / Conectar"
+    },
+    {
+      "id": "e2",
+      "from": "conexao",
+      "to": "api",
+      "label": "OAuth e tokens"
+    },
+    {
+      "id": "e3",
+      "from": "conexao",
+      "to": "tabelas",
+      "label": "bling_conexoes"
+    },
+    {
+      "id": "e4",
+      "from": "cron",
+      "to": "motor",
+      "label": "executarOrganizacao"
+    },
+    {
+      "id": "e5",
+      "from": "motor",
+      "to": "api",
+      "label": "GET paginado"
+    },
+    {
+      "id": "e6",
+      "from": "motor",
+      "to": "tabelas",
+      "label": "compradores e pedidos"
+    },
+    {
+      "id": "e7",
+      "from": "tabelas",
+      "to": "fichas",
+      "label": "materializar depois do Importar"
+    },
+    {
+      "id": "e8",
+      "from": "fichas",
+      "to": "contatos",
+      "label": "lista filtrada e ficha"
+    },
+    {
+      "id": "e9",
+      "from": "contatos",
+      "to": "tela",
+      "label": "Levar ao funil (?tag=)"
+    },
+    {
+      "id": "e10",
+      "from": "tela",
+      "to": "funil",
+      "label": "prévia / Confirmar → fila"
+    },
+    {
+      "id": "e11",
+      "from": "cron",
+      "to": "funil",
+      "label": "processa a fila"
+    },
+    {
+      "id": "e12",
+      "from": "funil",
+      "to": "quadro",
+      "label": "negócios em Selecionado"
+    },
+    {
+      "id": "e13",
+      "from": "motor",
+      "to": "avisos",
+      "label": "loja pendente, sumidos"
+    },
+    {
+      "id": "e14",
+      "from": "avisos",
+      "to": "tela",
+      "label": "decisão do admin"
+    },
+    {
+      "id": "e15",
+      "from": "fichas",
+      "to": "lgpd",
+      "label": "export / redact"
+    },
+    {
+      "id": "e16",
+      "from": "lgpd",
+      "to": "tabelas",
+      "label": "ignorado_para_sempre"
+    },
+    {
+      "id": "e17",
+      "from": "tabelas",
+      "to": "tela",
+      "label": "retrato (estado, ensaio, execuções)"
+    }
+  ]
+}

@@ -78,6 +78,7 @@ import {
 import { sincronizar } from "@/lib/cobranca/sincronizar";
 import { logger } from "@/lib/logger";
 import { NuvemshopApiClient } from "@/lib/nuvemshop/api-client";
+import { inventarioDeTokens, revogarInventario, type TokensParaRevogar } from "@/lib/bling/conexao";
 import { desligarSessaoDeVozNoTransporte } from "@/lib/voice/desparear";
 import { getWacallsClient } from "@/lib/wacalls/client";
 import { decryptWebhookSecret } from "@/lib/webhooks/secrets";
@@ -91,6 +92,8 @@ export interface ResultadoDaExclusao {
   canais: Array<{ id: string; provedor: string; desfecho: DesfechoExterno; motivo?: string }>;
   voz: DesfechoExterno;
   nuvemshop: DesfechoExterno;
+  /** Os dois tokens do Bling revogados (MP1). Nunca `revoke_action`. */
+  bling: DesfechoExterno;
   arquivos: { encontrados: number; removidos: number; falhas: number };
   usuarios: { removidos: string[]; mantidos: Array<{ id: string; motivo: string }> };
 }
@@ -251,6 +254,28 @@ async function desligarNuvemshop(
 }
 
 /**
+ * Passo 1 (Bling, MP1) — credenciais e tokens decifrados ANTES da cascata: depois
+ * do commit a linha cifrada não existe mais. Leitura que falha não trava a
+ * exclusão: o desfecho sai "falhou" e o token expira sozinho em 6 h.
+ */
+async function inventariarBling(admin: SupabaseClient, orgId: string): Promise<TokensParaRevogar | null> {
+  try {
+    return await inventarioDeTokens(admin, orgId);
+  } catch (err) {
+    logger.warn("[exclusao] tokens do Bling ilegíveis", { organization_id: orgId, erro: mensagemDe(err) });
+    return { cred: null, acesso: null, renovacao: null };
+  }
+}
+
+/** Passo 3 (Bling) — revoga os dois tokens, sem `revoke_action`. */
+async function desligarBling(orgId: string, inv: TokensParaRevogar | null): Promise<DesfechoExterno> {
+  if (!inv) return "nao_se_aplica";
+  const aceitou = await revogarInventario({}, inv);
+  if (!aceitou) logger.warn("[exclusao] revogação no Bling não confirmada", { organization_id: orgId });
+  return aceitou ? "ok" : "falhou";
+}
+
+/**
  * Passo 4 — arquivos pelo prefixo `<org>/`, pela API do Storage. O inventário
  * vem em páginas por cursor (bucket, nome) até uma página curta; cada página é
  * removida em lotes antes de pedir a seguinte.
@@ -374,6 +399,7 @@ export async function excluirOrganizacao(
   // apague as linhas. Nada externo é tocado aqui.
   const inventario = await inventariarCanaisDaOrganizacao(admin, entrada.orgId);
   const loja = await inventariarNuvemshop(admin, entrada.orgId);
+  const bling = await inventariarBling(admin, entrada.orgId);
 
   // 2. O banco, numa transação.
   let rpc: { data: unknown; error: { code?: string; message: string } | null };
@@ -417,6 +443,7 @@ export async function excluirOrganizacao(
     contagens: banco.contagens ?? {},
     inventario,
     loja,
+    bling,
     removiveis: banco.usuarios_removiveis ?? [],
     retomada: false,
   });
@@ -461,6 +488,9 @@ async function retomar(admin: SupabaseClient, entrada: Entrada): Promise<Resulta
     inventario: inventarioDaLapide(lapide.inventario_externo?.canais ?? []),
     // O token da loja só existia na memória da tentativa que morreu.
     loja: storeId ? { storeId, accessToken: null, webhookIds: [] } : null,
+    // Os tokens do Bling também só existiam na memória da tentativa que morreu
+    // (a cascata apagou a linha cifrada); a retomada não tem o que revogar.
+    bling: null,
     removiveis: (removiveis ?? []) as string[],
     retomada: true,
   });
@@ -475,6 +505,7 @@ async function concluirDepoisDoCommit(
     contagens: Record<string, number>;
     inventario: InventarioDeCanais;
     loja: LojaInventariada | null;
+    bling: TokensParaRevogar | null;
     removiveis: string[];
     retomada: boolean;
   },
@@ -493,6 +524,7 @@ async function concluirDepoisDoCommit(
     const canais = await desligarCanaisInventariados(depois.inventario);
     const voz = await desligarVoz(entrada.orgId, depois.inventario.sessaoDeVoz);
     const nuvemshop = await desligarNuvemshop(entrada.orgId, depois.loja);
+    const bling = await desligarBling(entrada.orgId, depois.bling);
 
     // 4 e 5. Registrados.
     const arquivos = await limparArquivos(admin, entrada.orgId);
@@ -508,6 +540,7 @@ async function concluirDepoisDoCommit(
       canais,
       voz,
       nuvemshop,
+      bling,
       arquivos,
       usuarios,
     };
@@ -531,6 +564,7 @@ async function concluirDepoisDoCommit(
         canais: saida.canais,
         voz: saida.voz,
         nuvemshop: saida.nuvemshop,
+        bling: saida.bling,
         arquivos: saida.arquivos,
         usuarios_removidos: saida.usuarios.removidos.length,
         usuarios_mantidos: saida.usuarios.mantidos.length,

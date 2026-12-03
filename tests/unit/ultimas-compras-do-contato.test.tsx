@@ -324,6 +324,8 @@ beforeEach(() => {
     if (String(url).includes("/compras")) {
       return Promise.resolve({ data: { compras: montarCompras([ganhaMaceio, ganhaNatal], ["destino"]) } });
     }
+    // MP1: a ficha também lê os pedidos do Bling (lista; vazia some com a seção).
+    if (String(url).includes("/pedidos-bling")) return Promise.resolve({ data: [] });
     return Promise.resolve({ data: RESUMO });
   });
 });

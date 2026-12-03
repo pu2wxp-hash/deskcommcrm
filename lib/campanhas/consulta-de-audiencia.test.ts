@@ -91,7 +91,9 @@ function atende(linha: Record<string, unknown>, termo: string): boolean {
   const valor = resto.join(".");
   const atual = linha[col!];
   if (op === "is" && valor === "null") return atual == null;
+  if (op === "not" && valor === "is.null") return atual != null;
   if (atual == null) return false;
+  if (op === "neq") return ord(String(atual), valor) !== 0;
   const c = ord(String(atual), valor);
   if (op === "eq") return c === 0;
   if (op === "gt") return c > 0;
@@ -121,9 +123,11 @@ function bancoFalso(
   negocios: Negocio[],
   criados: Record<string, string> = {},
   maxRows = MAX_ROWS,
+  /** Colunas a mais por contato (MP1: `source`, `last_activity_at`, `tags`). */
+  extras: Record<string, Record<string, unknown>> = {},
 ) {
   const urls: string[] = [];
-  const contatosBase = contatos.map((id, i) => ({ id, created_at: criados[id] ?? quando(i) }));
+  const contatosBase = contatos.map((id, i) => ({ id, created_at: criados[id] ?? quando(i), ...(extras[id] ?? {}) }));
   const sb = createClient("http://127.0.0.1:54321", "x".repeat(200), {
     global: {
       fetch: async (entrada: RequestInfo | URL) => {
@@ -157,6 +161,7 @@ function bancoFalso(
               is_blocked: false,
               is_anonymized: false,
               consent: null,
+              tags: (c as { tags?: string[] }).tags ?? [],
             }));
           return json(linhas);
         }
@@ -659,5 +664,49 @@ describe("#2402: funil com 2.500 negócios e max_rows=1.000", () => {
     expect(lista.map((c) => c.contactId)).toEqual(contatos);
     expect(truncado).toBe(false);
     expect(banco.urlsDeNegocio()).toHaveLength(2);
+  });
+});
+
+describe("MP1 (D9): compradores do Bling sem conversa na audiência", () => {
+  const A = uuid(1);
+  const B = uuid(2);
+  const C = uuid(3);
+  const extras = {
+    [B]: { source: "bling", last_activity_at: null, tags: ["mkt", "mkt:ml"] },
+    [C]: { source: "bling", last_activity_at: quando(5), tags: ["mkt"] },
+  };
+
+  it("sem pedir `mkt`, a ficha do Bling que nunca conversou fica fora; a que conversou entra", async () => {
+    const banco = bancoFalso([A, B, C], [], {}, MAX_ROWS, extras);
+    const r = await buscarCandidatos(banco.sb, {
+      organizationId: ORG,
+      filtro: { ...FILTRO_VAZIO, limite: 5000 },
+      agora: new Date(Date.UTC(2026, 5, 1)),
+    });
+    expect(r.candidatos.map((c) => c.contactId)).toEqual([A, C]);
+    expect(r.compradoresMkt).toBe(0);
+    expect(banco.urlsDeContatos().every((u) => decodeURIComponent(u).includes("source.neq.bling"))).toBe(true);
+  });
+
+  it("pedindo `mkt` no filtro, elas entram — e a prévia conta quantos compradores entraram", async () => {
+    const banco = bancoFalso([A, B, C], [], {}, MAX_ROWS, extras);
+    const r = await buscarCandidatos(banco.sb, {
+      organizationId: ORG,
+      filtro: { ...FILTRO_VAZIO, com_alguma_tag: ["mkt"], limite: 5000 },
+      agora: new Date(Date.UTC(2026, 5, 1)),
+    });
+    expect(r.candidatos.map((c) => c.contactId)).toEqual([A, B, C]);
+    expect(r.compradoresMkt).toBe(2);
+    expect(banco.urlsDeContatos().some((u) => decodeURIComponent(u).includes("source.neq.bling"))).toBe(false);
+  });
+
+  it("uma `mkt:*` também conta como pedir compradores", async () => {
+    const banco = bancoFalso([A, B, C], [], {}, MAX_ROWS, extras);
+    const r = await buscarCandidatos(banco.sb, {
+      organizationId: ORG,
+      filtro: { ...FILTRO_VAZIO, com_todas_tags: ["mkt:ml"], limite: 5000 },
+      agora: new Date(Date.UTC(2026, 5, 1)),
+    });
+    expect(r.candidatos.map((c) => c.contactId)).toContain(B);
   });
 });

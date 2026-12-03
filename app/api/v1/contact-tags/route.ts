@@ -8,6 +8,7 @@ import type { NextRequest } from "next/server";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { ok, fail } from "@/lib/api/wrappers";
 import { normalizarTag } from "@/lib/contacts/tag-normalizada";
+import { sugestaoAceita } from "@/lib/contacts/sugestao-de-etiqueta";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +43,7 @@ export async function GET(_req: NextRequest): Promise<Response> {
     });
     const parsed = tagsPageResultSchema.safeParse(result);
     if (readError || !parsed.success) return fail("internal_error", "Não foi possível carregar as tags.", 500, { requestId });
-    const tags = [...new Set(parsed.data.items.map(row => row.tag.trim().toLowerCase().slice(0,40)))];
+    const tags = [...new Set(parsed.data.items.map(row => row.tag.trim().toLowerCase().slice(0,40)))].filter(sugestaoAceita);
     return ok(tags, { requestId, meta: { total: parsed.data.total, has_more: parsed.data.total > tags.length } });
   }
 
@@ -88,7 +89,7 @@ export async function GET(_req: NextRequest): Promise<Response> {
   for (const contato of data ?? []) {
     for (const crua of contato.tags ?? []) {
       const tag = normalizarTag(crua);
-      if (tag === "") continue;
+      if (tag === "" || !sugestaoAceita(tag)) continue;
       contagem.set(tag, (contagem.get(tag) ?? 0) + 1);
     }
   }

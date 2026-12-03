@@ -93,6 +93,7 @@ export const RECURSOS_DO_CRON = [
   "roteamento",
   "catalogo_do_feed",
   "cadencias",
+  "bling",
 ] as const;
 export type RecursoDoCron = (typeof RECURSOS_DO_CRON)[number];
 
@@ -352,7 +353,12 @@ select
   exists (
     select 1 from modulos_instalados
      where modulo = 'cadencias' and estado = 'ativo'
-  ) as cadencias
+  ) as cadencias,
+  exists (
+    select 1 from bling_conexoes where estado in ('conectada', 'precisa_reconectar')
+  ) or exists (
+    select 1 from bling_envios_ao_funil where estado = 'na_fila'
+  ) as bling
 `;
 
 type Retrato = { emUso: Record<RecursoDoCron, boolean>; ate: number };

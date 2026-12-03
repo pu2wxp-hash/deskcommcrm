@@ -174,6 +174,10 @@ JEV_API_BASE_URL=http://127.0.0.1:3996
 # e do next start.
 COBRANCA_API_BASE_URL_TESTE=http://127.0.0.1:3995
 
+# O Bling simulado da MP1 (tests/e2e/fixtures/bling-simulado.ts), que a spec
+# compradores-dos-marketplaces sobe nesta porta. Ignorado fora de loopback.
+BLING_API_BASE_URL_TESTE=http://127.0.0.1:3989
+
 # Provedores de entrada próprios (F3, critério 208): \`simulado\` faz a
 # conferência do emissor responder "de pé" sem rede — a spec grava a linha do
 # provedor por SQL, com um emissor que não existe. Só vale com o app em
@@ -272,6 +276,18 @@ elif psql_no_banco "$DB_URL" \
 else
   echo "==> AVISO: não gravei a chave de cifra em private.app_secrets (banco fora do ar, ou sem psql e sem docker)." >&2
   echo "    Sem ela, guardar segredo pela tela responde 422 encryption_unavailable." >&2
+fi
+
+# A chave do CPF também mora no banco (`private.app_secrets`, linha `cpf_key`),
+# e é de lá que `encrypt_cpf`/`decrypt_cpf` a leem. O `install.sh` a semeia com o
+# mesmo valor de `CPF_ENCRYPTION_KEY` (`_common.sh`); sem ela, todo contato com
+# CPF cai na degradação e o motor do Bling recusa rodar (`cifra_indisponivel`).
+if psql_no_banco "$DB_URL" \
+  "insert into private.app_secrets (name, value) values ('cpf_key', '$CHAVE_CPF') on conflict (name) do update set value = excluded.value, updated_at = now()" \
+  >/dev/null; then
+  echo "==> chave do CPF gravada em private.app_secrets (cpf_key)"
+else
+  echo "==> AVISO: não gravei a chave do CPF em private.app_secrets (banco fora do ar, ou sem psql e sem docker)." >&2
 fi
 
 echo "==> Próximo: pnpm e2e:build && pnpm test:e2e"

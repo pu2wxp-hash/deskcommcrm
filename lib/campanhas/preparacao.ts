@@ -108,10 +108,12 @@ export async function preverAudiencia(
   ResumoDoSnapshot & {
     /** O recorte bateu o teto de 20.000 negócios e há linha além dele (#2404). */
     truncado: boolean;
+    /** Quantos compradores dos marketplaces (`mkt`) entraram — só quando o filtro os pede (MP1, D9). */
+    compradores_mkt: number;
     amostra: Array<{ nome: string | null; motivo: MotivoDeExclusao | null }>;
   }
 > {
-  const { linhas, truncado } = await classificar(admin, entrada);
+  const { linhas, truncado, compradoresMkt } = await classificar(admin, entrada);
   const elegiveis = linhas.filter((l) => l.elegivel).length;
   return {
     total: linhas.length,
@@ -119,6 +121,7 @@ export async function preverAudiencia(
     excluidos: linhas.length - elegiveis,
     motivos: contarExclusoes(linhas),
     truncado,
+    compradores_mkt: compradoresMkt,
     // Amostra curta: a tela mostra "quem" para o operador reconhecer a lista,
     // não para ele conferir 500 nomes numa página.
     amostra: linhas.slice(0, 20).map((l) => ({ nome: l.candidato.nome, motivo: l.motivo })),
@@ -139,11 +142,12 @@ async function classificar(
 ): Promise<{
   linhas: ReturnType<typeof classificarAudiencia>;
   truncado: boolean;
+  compradoresMkt: number;
   /** Os valores do modelo de cada contato elegível — só em campanha com modelo. */
   valoresDoModelo: Map<string, Record<string, string>>;
 }> {
   const modelo = entrada.modelo;
-  const { candidatos: lidos, truncado } = await buscarCandidatos(admin, {
+  const { candidatos: lidos, truncado, compradoresMkt } = await buscarCandidatos(admin, {
     organizationId: entrada.organizationId,
     filtro: entrada.filtro,
     agora: entrada.agora,
@@ -190,6 +194,7 @@ async function classificar(
           },
     }),
     truncado,
+    compradoresMkt,
     valoresDoModelo,
   };
 }

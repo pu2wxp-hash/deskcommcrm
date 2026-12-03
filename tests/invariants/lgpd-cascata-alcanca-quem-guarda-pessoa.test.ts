@@ -84,6 +84,16 @@ const DIVIDA_LGPD_CONHECIDA: Record<string, string> = {
     "cascata real. A entrada existe só porque ESTE instrumento lê UMA função e não enxerga gatilho — " +
     "a mesma razão de crm_tasks. Sai no mesmo dia que crm_tasks: quando `tabelasNaCascata()` derivar " +
     "também os gatilhos de `contacts`.",
+  bling_compradores:
+    "Migration 9623 (MP1, compradores dos marketplaces pelo Bling). Guarda `nome` e o CPF cifrado " +
+    "do comprador, com `contact_id` para a ficha. " +
+    "⚠️ ELA JÁ ESTÁ PROTEGIDA: o gatilho `trg_bling_ao_anonimizar` (`after update of is_anonymized` " +
+    "em `contacts`) deixa o comprador ignorado para sempre, apaga CPF, CNPJ, nome e agregados, apaga " +
+    "as linhas de `bling_pedidos` e troca o `doc_hash` pela marca; " +
+    "`tests/invariants/bling-compradores.test.ts` (\"anonimizar alcança o comprador (235)\") prova o " +
+    "efeito pelo comportamento. A entrada existe só porque ESTE instrumento lê UMA função e não " +
+    "enxerga gatilho — a mesma razão de crm_tasks. Sai no mesmo dia que crm_tasks: quando " +
+    "`tabelasNaCascata()` derivar também os gatilhos de `contacts`.",
   webhook_lead_captures:
     "captured_name, captured_email e captured_phone — o payload cru de captação. " +
     "A própria migration 0174 escreveu que 'o cascade de anonimização precisa alcançar esta tabela' " +
