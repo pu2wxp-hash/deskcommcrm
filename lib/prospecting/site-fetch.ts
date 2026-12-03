@@ -26,6 +26,7 @@ import { isIP } from "node:net";
 import * as http from "node:http";
 import * as https from "node:https";
 import { Readable } from "node:stream";
+import * as zlib from "node:zlib";
 
 import {
   assertDestinoResolvidoSeguro,
@@ -134,7 +135,12 @@ export function recusarSSRF(url: string | null | undefined): string | null {
   if (parsed.username !== "" || parsed.password !== "") return "credencial-na-url";
   const host = parsed.hostname.replace(/^\[(.*)\]$/, "$1");
   if (host.toLowerCase() === "localhost") return "rede-interna";
-  if (isIP(host) !== 0) return ipEhEspecial(host) ? "rede-interna" : null;
+  if (isIP(host) !== 0 && ipEhEspecial(host)) return "rede-interna";
+  // Só as portas da web (MP1, D11.3). O `URL` apaga a porta padrão do esquema
+  // (`http://x:80` → ""), então porta vazia é 80 ou 443. Qualquer outra — 6379 do
+  // Redis, 5432 do Postgres, 3000 do próprio app — é recusada antes do DNS. Vem
+  // depois da rede interna: `127.0.0.1:6379` é, antes de tudo, rede interna.
+  if (parsed.port !== "" && parsed.port !== "80" && parsed.port !== "443") return "porta-bloqueada";
   return null;
 }
 
@@ -203,7 +209,9 @@ async function hostLiberado(
   verificar: VerificadorDeHost = verificadorPadrao,
 ): Promise<string | null> {
   const bloqueioPuro = recusarSSRF(url);
-  if (bloqueioPuro) return bloqueioPuro === "url-invalida" ? "url-invalida" : "rede-interna";
+  if (bloqueioPuro) {
+    return bloqueioPuro === "url-invalida" || bloqueioPuro === "porta-bloqueada" ? bloqueioPuro : "rede-interna";
+  }
   try {
     await verificar(new URL(url).hostname);
   } catch (erro) {
@@ -216,24 +224,58 @@ async function hostLiberado(
   return null;
 }
 
+/**
+ * O corpo, cortado em `MAX_BODY_BYTES` de bytes DESCOMPRIMIDOS (MP1, D11.3).
+ *
+ * Pedimos `accept-encoding: identity`, mas o servidor pode mandar comprimido do
+ * mesmo jeito. Antes, o corte contava os bytes comprimidos e o texto saía ilegível;
+ * descomprimir sem contar a SAÍDA abriria a porta da bomba gzip (200 KB que viram
+ * gigabytes). Aqui a descompressão é em fluxo e para no teto da saída.
+ * Codificação desconhecida: corpo vazio (não há o que ler com segurança).
+ */
 async function lerLimitado(res: Response): Promise<string> {
-  const leitor = res.body?.getReader();
-  if (!leitor) return "";
+  if (!res.body) return "";
+  const codificacao = (res.headers.get("content-encoding") ?? "").trim().toLowerCase();
+  let fluxo: AsyncIterable<Uint8Array>;
+  if (codificacao === "" || codificacao === "identity") {
+    fluxo = res.body as unknown as AsyncIterable<Uint8Array>;
+  } else {
+    const descompressor =
+      codificacao === "gzip" || codificacao === "x-gzip"
+        ? zlib.createGunzip()
+        : codificacao === "deflate"
+          ? zlib.createInflate()
+          : codificacao === "br"
+            ? zlib.createBrotliDecompress()
+            : null;
+    if (!descompressor) {
+      await res.body.cancel().catch(() => undefined);
+      return "";
+    }
+    const entrada = Readable.fromWeb(res.body as unknown as import("node:stream/web").ReadableStream<Uint8Array>);
+    entrada.on("error", () => descompressor.destroy());
+    descompressor.on("error", () => undefined);
+    fluxo = entrada.pipe(descompressor);
+  }
   const decoder = new TextDecoder();
   let recebido = 0;
   let texto = "";
-  for (;;) {
-    const { done, value } = await leitor.read();
-    if (done) break;
-    recebido += value.byteLength;
-    if (recebido > MAX_BODY_BYTES) {
-      await leitor.cancel().catch(() => undefined);
-      break;
+  try {
+    for await (const pedaco of fluxo) {
+      const bytes = pedaco instanceof Uint8Array ? pedaco : new Uint8Array(pedaco as ArrayBuffer);
+      const cabe = MAX_BODY_BYTES - recebido;
+      recebido += bytes.byteLength;
+      texto += decoder.decode(bytes.byteLength > cabe ? bytes.subarray(0, Math.max(0, cabe)) : bytes, { stream: true });
+      if (recebido >= MAX_BODY_BYTES) break;
     }
-    texto += decoder.decode(value, { stream: true });
+  } catch {
+    // Corpo truncado ou compressão inválida: fica o que já foi lido.
+  } finally {
+    if (fluxo !== (res.body as unknown)) (fluxo as unknown as { destroy?: () => void }).destroy?.();
+    await res.body.cancel().catch(() => undefined);
   }
   texto += decoder.decode();
-  return texto.slice(0, MAX_BODY_BYTES);
+  return texto;
 }
 
 interface Busca {
@@ -243,6 +285,8 @@ interface Busca {
   ms: number;
   /** O servidor respondeu com um DESAFIO anti-robô (`cf-mitigated`): barrou o nosso IP, não o visitante. */
   desafioAntiRobo?: boolean;
+  /** O `Content-Type` que veio, quando ele não estava entre os aceitos (o corpo não foi lido). */
+  tipoRecusado?: string;
 }
 
 /**
@@ -260,10 +304,20 @@ function medicaoBarrada(b: Pick<Busca, "status" | "desafioAntiRobo">): boolean {
   return statusBloqueiaMedicao(b.status) || b.desafioAntiRobo === true;
 }
 
+interface OpcoesDaBusca {
+  /**
+   * Os `Content-Type` aceitos (só o tipo, sem parâmetros). Resposta de outro tipo
+   * não tem o corpo lido e sai com `tipoRecusado`. Sem a opção, qualquer tipo
+   * (a auditoria da prospecção, que mede o site e não o conteúdo).
+   */
+  tiposAceitos?: readonly string[];
+}
+
 async function buscar(
   urlInicial: string,
   fetchFn: typeof fetch = fetchDeSiteComDnsFixado,
   verificar: VerificadorDeHost = verificadorPadrao,
+  opcoes: OpcoesDaBusca = {},
 ): Promise<Busca> {
   let atual = urlInicial.startsWith("http://") || urlInicial.startsWith("https://")
     ? urlInicial
@@ -283,6 +337,13 @@ async function buscar(
       atual = new URL(destino, atual).href;
       continue;
     }
+    if (opcoes.tiposAceitos) {
+      const tipo = (res.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
+      if (!opcoes.tiposAceitos.includes(tipo)) {
+        await res.body?.cancel().catch(() => undefined);
+        return { finalUrl: res.url || atual, status: res.status, html: "", ms: Date.now() - t0, tipoRecusado: tipo || "(sem tipo)" };
+      }
+    }
     const html = await lerLimitado(res);
     return {
       finalUrl: res.url || atual,
@@ -293,6 +354,53 @@ async function buscar(
     };
   }
   throw new Error("redirects-demais");
+}
+
+/** O que a leitura de uma página de site devolve ao enriquecimento das empresas (MP1, D11.3). */
+export type PaginaDoSite =
+  | { ok: true; finalUrl: string; status: number; html: string }
+  | {
+      ok: false;
+      /**
+       * `bloqueada`: a guarda recusou o destino (rede interna, porta, credencial,
+       * protocolo); `tipo`: não era do tipo aceito; `http`: status ≥ 400;
+       * `rede`: DNS, conexão, tempo, certificado ou redirecionamentos demais.
+       */
+      motivo: "bloqueada" | "tipo" | "http" | "rede";
+      detalhe: string;
+    };
+
+/**
+ * Lê UMA página de site para extrair contatos, pelo mesmo caminho endurecido da
+ * auditoria: guarda revalidada a cada salto, DNS preso ao socket, só portas 80 e
+ * 443, sem credencial na URL, sem cookies (nada guarda o `Set-Cookie` entre os
+ * saltos) e corte em 200 KB DESCOMPRIMIDOS. Por padrão só aceita `text/html`
+ * (o `robots.txt` pede `text/plain`). Nunca lança.
+ */
+export async function lerPaginaDoSite(
+  url: string,
+  opcoes: { fetchFn?: typeof fetch; verificar?: VerificadorDeHost; tiposAceitos?: readonly string[] } = {},
+): Promise<PaginaDoSite> {
+  const tiposAceitos = opcoes.tiposAceitos ?? ["text/html", "application/xhtml+xml"];
+  // O motivo exato da recusa pura (a busca resume tudo que não é porta em "rede-interna").
+  const pura = recusarSSRF(/^https?:\/\//i.test(url) ? url : `https://${url}`);
+  if (pura) return { ok: false, motivo: "bloqueada", detalhe: pura };
+  let busca: Busca;
+  try {
+    busca = await buscar(url, opcoes.fetchFn ?? fetchDeSiteComDnsFixado, opcoes.verificar ?? verificadorPadrao, { tiposAceitos });
+  } catch (erro) {
+    const bloqueio = (erro as { bloqueioSSRF?: string })?.bloqueioSSRF ?? "";
+    if (bloqueio && !bloqueio.includes("dns_failed") && !bloqueio.includes("dns_nxdomain")) {
+      return { ok: false, motivo: "bloqueada", detalhe: bloqueio };
+    }
+    const mensagem = erro instanceof Error ? erro.message : String(erro);
+    // O DNS fixado no socket recusa o IP privado que o segundo lookup trouxe (rebinding).
+    if (mensagem.includes("unsafe_url:private_ip")) return { ok: false, motivo: "bloqueada", detalhe: "unsafe_url:private_ip" };
+    return { ok: false, motivo: "rede", detalhe: (bloqueio || mensagem).slice(0, 120) };
+  }
+  if (busca.tipoRecusado !== undefined) return { ok: false, motivo: "tipo", detalhe: busca.tipoRecusado.slice(0, 80) };
+  if (busca.status >= 400) return { ok: false, motivo: "http", detalhe: `HTTP ${busca.status}` };
+  return { ok: true, finalUrl: busca.finalUrl, status: busca.status, html: busca.html };
 }
 
 /**
@@ -417,6 +525,8 @@ export async function auditarSite(
       busca = await buscar(url, fetchFn, verificar);
     } catch (erro) {
       const bloqueio = (erro as { bloqueioSSRF?: string })?.bloqueioSSRF ?? "";
+      // Porta fora de 80/443: não buscamos, então não medimos — e não é "fora do ar".
+      if (bloqueio === "porta-bloqueada") return falha("nao-medido", ["medicao-bloqueada"], false, tentativasAnteriores + 1);
       // Sintaxe inválida ou IP privado/literal interno: inalcançável da
       // internet pública — definitivo e citável (nada há para reverificar).
       if (bloqueio === "url-invalida" || bloqueio === "rede-interna" || bloqueio.includes("private_ip")) {
