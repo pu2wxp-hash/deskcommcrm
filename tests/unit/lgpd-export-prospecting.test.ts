@@ -53,6 +53,10 @@ class ReadQuery {
   or() {
     return this;
   }
+  /** `companies.contatos_extras @> …` (MP1, D11.6): sem empresas nestas fixtures, nada casa. */
+  contains() {
+    return this;
+  }
   async maybeSingle() {
     const result = await this.execute();
     return { ...result, data: result.data?.[0] ?? null };

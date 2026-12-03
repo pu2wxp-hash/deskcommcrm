@@ -23,7 +23,7 @@ import { logger } from "@/lib/logger";
 import { textoLegivelDeMencao } from "@/lib/notifications/mentions";
 import { camposLegiveis, perguntasDosGrafos, type CampoLegivel } from "@/lib/lgpd/campos-personalizados";
 import { maskPhone } from "@/lib/lgpd/mask";
-import { phoneLookupVariants } from "@/lib/channels/phone-variants";
+import { normalizePhoneBR, phoneLookupVariants } from "@/lib/channels/phone-variants";
 import type { Json } from "@/lib/database.types";
 
 // ---------------------------------------------------------------------------
@@ -1097,6 +1097,20 @@ export interface ExportPayload {
       error: string | null;
       created_at: string;
     }>;
+    /**
+     * Os contatos achados pelo enriquecimento das empresas (`companies.contatos_extras`,
+     * MP1 D11.6) que são o telefone ou o e-mail do titular. É o que a anonimização
+     * tira da lista (`fn_enriquecimento_ao_anonimizar`). Opcional: export antigo
+     * e PDF montado à mão nos testes não o têm.
+     */
+    contatos_nas_empresas?: Array<{
+      company_id: string;
+      empresa: string | null;
+      tipo: string;
+      valor: string;
+      origem: string;
+      encontrado_em: string | null;
+    }>;
   };
   reply_drafts?: Array<{
     id: string;
@@ -2073,8 +2087,48 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
       .limit(500);
     if (eL) throw eL;
     conferirTeto("b2b.linhas_importadas", linhas, 500);
-    if (pessoa || vinculos.length > 0 || (linhas ?? []).length > 0) {
-      b2b = { pessoa, vinculos, linhas_importadas: linhas ?? [] };
+
+    // `contatos_extras` das empresas (MP1, D11.6): o mesmo casamento da anonimização
+    // — telefone canônico ou e-mail em minúsculas, da ficha e dos telefones extras.
+    const valoresDoTitular = new Set<string>();
+    for (const numero of [contact?.phone_number, ...telefonesExtras.map((t) => t.phone_number)]) {
+      if (numero) valoresDoTitular.add(normalizePhoneBR(numero) ?? numero);
+    }
+    const emailDoTitular = contact?.email?.trim().toLowerCase();
+    if (emailDoTitular) valoresDoTitular.add(emailDoTitular);
+    const contatosNasEmpresas: NonNullable<NonNullable<ExportPayload["b2b"]>["contatos_nas_empresas"]> = [];
+    for (const valor of valoresDoTitular) {
+      const { data: empresas, error: eE } = await admin
+        .from("companies")
+        .select("id, legal_name, trade_name, contatos_extras")
+        .eq("organization_id", organizationId)
+        .contains("contatos_extras", JSON.stringify([{ valor }]))
+        .limit(100);
+      if (eE) throw eE;
+      for (const e of empresas ?? []) {
+        const itens = Array.isArray(e.contatos_extras) ? (e.contatos_extras as Array<Record<string, unknown>>) : [];
+        for (const item of itens) {
+          if (item?.valor !== valor) continue;
+          contatosNasEmpresas.push({
+            company_id: e.id,
+            empresa: e.trade_name ?? e.legal_name ?? null,
+            tipo: String(item.tipo ?? ""),
+            valor,
+            origem: String(item.origem ?? ""),
+            encontrado_em: typeof item.encontrado_em === "string" ? item.encontrado_em : null,
+          });
+        }
+      }
+    }
+    conferirTeto("b2b.contatos_nas_empresas", contatosNasEmpresas, 500);
+
+    if (pessoa || vinculos.length > 0 || (linhas ?? []).length > 0 || contatosNasEmpresas.length > 0) {
+      b2b = {
+        pessoa,
+        vinculos,
+        linhas_importadas: linhas ?? [],
+        ...(contatosNasEmpresas.length > 0 ? { contatos_nas_empresas: contatosNasEmpresas } : {}),
+      };
     }
   }
 
