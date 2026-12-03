@@ -112,16 +112,34 @@ export async function getCompanyHandler(supabase: SB, ctx: HandlerCtx, id: strin
 
   const links = await vinculosDaEmpresa(supabase, ctx, id);
 
+  // MP1, D11.5: os contatos da empresa são os das pessoas vinculadas E os ligados
+  // direto por `contacts.company_id` (o Bling e a importação ligam assim), sem repetir.
   const personIds = links.map((l) => l.person_id as string).filter(Boolean);
-  let contacts: unknown[] = [];
-  if (personIds.length > 0) {
-    const { data: cts } = await supabase
+  const COLUNAS_DO_CONTATO = "id, person_id, company_id, phone_number, display_name, name, email, is_blocked";
+  const [pelasPessoas, pelaEmpresa] = await Promise.all([
+    personIds.length > 0
+      ? supabase
+          .from("contacts")
+          .select(COLUNAS_DO_CONTATO)
+          .eq("organization_id", ctx.organization_id)
+          .in("person_id", personIds)
+          .is("is_merged_into", null)
+      : Promise.resolve({ data: [] as unknown[] }),
+    supabase
       .from("contacts")
-      .select("id, person_id, phone_number, display_name, name, email, is_blocked")
+      .select(COLUNAS_DO_CONTATO)
       .eq("organization_id", ctx.organization_id)
-      .in("person_id", personIds)
-      .is("is_merged_into", null);
-    contacts = cts ?? [];
+      .eq("company_id", id)
+      .is("is_merged_into", null)
+      .order("created_at", { ascending: true })
+      .limit(200),
+  ]);
+  const vistos = new Set<string>();
+  const contacts: unknown[] = [];
+  for (const c of [...((pelasPessoas.data ?? []) as { id: string }[]), ...((pelaEmpresa.data ?? []) as { id: string }[])]) {
+    if (vistos.has(c.id)) continue;
+    vistos.add(c.id);
+    contacts.push(c);
   }
 
   return { company: data, people: links, contacts };
@@ -155,6 +173,7 @@ export async function createCompanyHandler(
     normalized_cnpj: normalized,
     email: body.email || null,
     phone: body.phone || null,
+    website: body.website || null,
     street: body.street || null,
     number: body.number || null,
     complement: body.complement || null,

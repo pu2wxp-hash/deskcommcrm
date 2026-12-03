@@ -80,14 +80,17 @@ class Consulta {
   private lim: number | null = null;
   private modo: "lista" | "single" | "maybe" = "lista";
   private conflito: string[] = ["id"];
+  /** `select(…, { count: "exact", head: true })`: devolve só `count`. */
+  private soContagem = false;
 
   constructor(
     private readonly banco: BancoFalso,
     private readonly tabela: string,
   ) {}
 
-  select(_c?: string): this {
+  select(_c?: string, o?: { count?: "exact"; head?: boolean }): this {
     if (this.op !== "select") this.devolve = true;
+    if (o?.head) this.soContagem = true;
     return this;
   }
   insert(p: unknown): this {
@@ -198,6 +201,7 @@ class Consulta {
         });
       }
       if (this.lim !== null) saida = saida.slice(0, this.lim);
+      if (this.soContagem) return { data: null, error: null, count: saida.length } as { data: unknown; error: null };
       this.devolve = true;
     } else if (this.op === "update") {
       for (const l of alcancadas()) {
