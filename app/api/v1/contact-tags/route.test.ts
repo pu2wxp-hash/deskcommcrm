@@ -67,3 +67,22 @@ describe("contact-tags: rota que já loga não ganha segunda linha", () => {
     expect(linhas[0]?.level).toBe("error");
   });
 });
+
+describe("contact-tags: a sugestão não oferece mkt: nem enr: (MP1)", () => {
+  it("as marcações automáticas ficam de fora; as da equipe e o próprio `mkt` ficam", async () => {
+    const cadeia: Record<string, unknown> = {};
+    for (const passo of ["select", "eq", "neq", "order"]) cadeia[passo] = () => cadeia;
+    cadeia.limit = async () => ({
+      data: [
+        { tags: ["mkt", "mkt:ml", "mkt:vip", "enr:mei", "vip"] },
+        { tags: ["mkt:shopee", "vip", "retorno"] },
+      ],
+      error: null,
+    });
+    h.banco = { from: () => cadeia };
+    const res = await GET(new NextRequest("http://localhost/api/v1/contact-tags"));
+    const corpo = (await res.json()) as { data: string[] };
+    expect(res.status).toBe(200);
+    expect(corpo.data).toEqual(["vip", "mkt", "retorno"]);
+  });
+});

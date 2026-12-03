@@ -58,6 +58,7 @@ import {
 } from "@/lib/channels";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { TERMOS_FORA_BLING_SEM_CONVERSA } from "@/lib/bling/fora-sem-conversa";
 import { PROVIDERS_DE_MENSAGEM } from "@/lib/channels/capabilities";
 import { autorizaCron } from "@/lib/auth/cron-auth";
 
@@ -136,7 +137,12 @@ async function handle(req: NextRequest): Promise<Response> {
     .select("id, organization_id, wa_identity, wa_lid, phone_number, avatar_storage_path")
     .not("wa_identity", "is", null)
     .eq("is_anonymized", false)
-    .or(`avatar_updated_at.is.null,avatar_updated_at.lt.${cutoff}`)
+    // Um `or` só, com os dois grupos em `and(...)`: o prazo da foto E (MP1, D9)
+    // fora as fichas do Bling que nunca conversaram — no FILTRO, antes do
+    // `limit`, para elas não ocuparem a fila (`lib/bling/fora-sem-conversa.ts`).
+    .or(
+      `and(or(avatar_updated_at.is.null,avatar_updated_at.lt.${cutoff}),or(${TERMOS_FORA_BLING_SEM_CONVERSA}))`,
+    )
     .order("avatar_updated_at", { ascending: true, nullsFirst: true })
     .limit(SCAN_LIMIT);
 

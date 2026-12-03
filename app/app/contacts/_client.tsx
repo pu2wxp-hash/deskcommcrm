@@ -1,7 +1,11 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api/client";
+import { useContactTagVocabulary } from "@/hooks/contacts/useContactTagVocabulary";
 import { useT } from "@/hooks/i18n/useT";
-import { Plus, DownloadSimple, MagnifyingGlass, UploadSimple, UsersThree, ArrowsClockwise } from "@/lib/ui/icons";
+import { Plus, DownloadSimple, MagnifyingGlass, UploadSimple, UsersThree, ArrowsClockwise, Kanban } from "@/lib/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -52,11 +56,20 @@ const SOURCE_OPTIONS = [
   // porta — e ela estava incompleta desde que a atribuição passou a existir.
   { value: "meta_ads", label: "Anúncio da Meta" },
   { value: "google_ads", label: "Anúncio do Google" },
+  // Compradores dos marketplaces importados pela Integrações › Bling (MP1).
+  { value: "bling", label: "Bling" },
 ];
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100] as const;
 
-export function ContactsListClient() {
+export function ContactsListClient({
+  tagsIniciais = [],
+  modoInicial,
+}: {
+  /** Filtro inicial vindo da URL (`?tag=`/`?modo=`), lido no servidor. */
+  tagsIniciais?: string[];
+  modoInicial?: ModoDeEtiqueta;
+} = {}) {
   const t = useT();
   const orgAtiva = useActiveOrg();
   const clientesLigado = orgAtiva?.cliente_pela_agenda === true;
@@ -65,8 +78,8 @@ export function ContactsListClient() {
   // VÁRIAS etiquetas com E/OU (#1274). O estado é a LISTA, e uma etiqueta só é
   // a lista de um — o que faz "nenhuma escolha" e "vip escolhida" passarem pelo
   // mesmo caminho, e impede a segunda forma de nascer daqui.
-  const [tags, setTags] = useState<string[]>([]);
-  const [tagMode, setTagMode] = useState<ModoDeEtiqueta | undefined>(undefined);
+  const [tags, setTags] = useState<string[]>(tagsIniciais);
+  const [tagMode, setTagMode] = useState<ModoDeEtiqueta | undefined>(modoInicial);
   const [source, setSource] = useState<string | undefined>(undefined);
   // Só pessoais (spec 21, etapa 15 — filtro "Pessoais"): ligado lista SÓ
   // pessoais (`?pessoais=true`, etapa 13); desligado é o padrão que exclui.
@@ -130,9 +143,34 @@ export function ContactsListClient() {
     [q.data],
   );
 
+  // O vocabulário do SERVIDOR (MP1, D3): a sugestão de `contact-tags` (sem
+  // `mkt:`/`enr:`) mais as marcações `mkt` de fonte própria. As da página
+  // carregada e as já escolhidas (a URL pode trazer uma) continuam entrando.
+  const vocabulario = useContactTagVocabulary(orgAtiva?.orgId ?? null);
+  const marcacoesMkt = useQuery({
+    queryKey: ["bling-marcacoes", orgAtiva?.orgId ?? null],
+    enabled: !!orgAtiva?.orgId,
+    staleTime: 5 * 60_000,
+    queryFn: async ({ signal }): Promise<string[]> =>
+      (await apiClient.get<{ data: string[] }>("/api/v1/integrations/bling/marcacoes", { signal })).data,
+  });
+  const temCompradores = (marcacoesMkt.data?.length ?? 0) > 0;
+  // "Levar ao funil" (MP1, D3): abre o formulário da Integrações › Bling com o
+  // filtro de marcações da lista. Só admin, o mesmo piso da tela de destino.
+  const podeLevarAoFunil = roleAtLeast(orgAtiva?.role, "admin") && temCompradores;
+  const hrefDoFunil = useMemo(() => {
+    const qs = new URLSearchParams();
+    for (const tag of tags.length > 0 ? tags : ["mkt"]) qs.append("tag", tag);
+    if (tagMode) qs.set("modo", tagMode);
+    return `/app/integrations/bling?${qs.toString()}#levar-ao-funil`;
+  }, [tags, tagMode]);
+
   const tagOptions = useMemo(() => {
     const set = new Set<string>();
     for (const c of allContacts) for (const tag of c.tags) set.add(tag);
+    for (const tag of vocabulario.data ?? []) set.add(tag);
+    for (const tag of marcacoesMkt.data ?? []) set.add(tag);
+    for (const tag of tags) set.add(tag);
     // `cliente` na lista mesmo que nenhum contato da página carregada a tenha —
     // COM A REGRA LIGADA. As demais opções saem do que já foi paginado — o que
     // basta para etiqueta que a equipe criou e usa em bloco, e falha justamente
@@ -142,7 +180,7 @@ export function ContactsListClient() {
     // roda; quem já tem a etiqueta continua aparecendo pela linha de cima.
     if (clientesLigado) set.add(TAG_DE_CLIENTE);
     return Array.from(set).sort();
-  }, [allContacts, clientesLigado]);
+  }, [allContacts, clientesLigado, vocabulario.data, marcacoesMkt.data, tags]);
 
   const handleSort = useCallback(
     (column: ContactOrderBy) => {
@@ -254,6 +292,14 @@ export function ContactsListClient() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+          )}
+          {podeLevarAoFunil && (
+            <Button variant="outline" asChild>
+              <Link href={hrefDoFunil} data-testid="contatos-levar-ao-funil">
+                <Kanban size={16} weight="bold" aria-hidden />
+                <span>{t("Levar ao funil")}</span>
+              </Link>
+            </Button>
           )}
           <Button onClick={() => setCreateOpen(true)}>
             <Plus size={16} weight="bold" aria-hidden />

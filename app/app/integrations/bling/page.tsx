@@ -7,6 +7,7 @@
 import { Suspense } from "react";
 
 import { loadAuthUser, resolveActiveOrg } from "@/lib/auth/server";
+import { filtroDaUrl } from "@/lib/contacts/filtro-da-url";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { normalizarIdioma } from "@/lib/i18n/idiomas";
 import { Storefront } from "@/lib/ui/icons";
@@ -15,7 +16,14 @@ import { TelaDoBling } from "./_client";
 
 export const dynamic = "force-dynamic";
 
-export default async function BlingPage() {
+// `?tag=`/`?modo=` chegam do botão "Levar ao funil" da lista de Contatos e
+// preenchem o formulário com o filtro de marcações que a lista tinha.
+export default async function BlingPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const filtro = filtroDaUrl(await searchParams);
   const user = await loadAuthUser();
   const org = user ? await resolveActiveOrg(user) : null;
   const t = (texto: string) => traduzir(texto, normalizarIdioma(user?.locale ?? null));
@@ -36,7 +44,7 @@ export default async function BlingPage() {
       </header>
       {admin ? (
         <Suspense fallback={null}>
-          <TelaDoBling />
+          <TelaDoBling funilInicial={filtro.tags.length > 0 ? { marcacoes: filtro.tags, modo: filtro.modo ?? "e" } : undefined} />
         </Suspense>
       ) : (
         <p className="text-sm text-muted-foreground">{t("Só quem administra a organização configura esta integração.")}</p>

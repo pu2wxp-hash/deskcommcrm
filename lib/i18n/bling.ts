@@ -117,4 +117,6 @@ export const TEXTOS_BLING = {
   // ─── lib/navigation/catalogo.ts ───
   "Bling": { es: "Bling", en: "Bling" },
   "Traga os compradores do Mercado Livre, da Shopee, da Amazon e da Magalu pelo Bling.": { es: "Trae los compradores de Mercado Livre, Shopee, Amazon y Magalu a través de Bling.", en: "Bring in Mercado Livre, Shopee, Amazon and Magalu buyers through Bling." },
+  // ─── app/app/campaigns/new/_client.tsx ───
+  "compradores dos marketplaces (mkt) entraram nesta audiência": { es: "compradores de los marketplaces (mkt) entraron en esta audiencia", en: "marketplace buyers (mkt) are in this audience" },
 } as const;

@@ -52,6 +52,7 @@ import { duplicadosPorNomeLigado } from "@/lib/schemas/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { TERMOS_FORA_BLING_SEM_CONVERSA } from "@/lib/bling/fora-sem-conversa";
 
 export const dynamic = "force-dynamic";
 
@@ -163,6 +164,10 @@ async function responderDuplicates(
       .eq("organization_id", organizationId)
       .is("is_merged_into", null)
       .eq("is_anonymized", false)
+      // Fichas do Bling que nunca conversaram ficam fora (MP1, D9): milhares de
+      // compradores importados ocupariam o teto da varredura
+      // (`lib/bling/fora-sem-conversa.ts`). A importação já deduplica por CPF.
+      .or(TERMOS_FORA_BLING_SEM_CONVERSA)
       .order("created_at", { ascending: true })
       .order("id", { ascending: true })
       .range(inicio, inicio + pedaco - 1);

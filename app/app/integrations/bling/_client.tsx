@@ -109,7 +109,13 @@ async function pedir(caminho: string, metodo: "GET" | "PATCH" | "POST", corpo?: 
 
 const acao = (corpo: Record<string, unknown>) => pedir("/api/v1/integrations/bling/acoes", "POST", corpo);
 
-export function TelaDoBling() {
+/** Filtro que o botão "Levar ao funil" da lista de Contatos traz pela URL. */
+export interface FunilInicial {
+  marcacoes: string[];
+  modo: "e" | "ou";
+}
+
+export function TelaDoBling({ funilInicial }: { funilInicial?: FunilInicial } = {}) {
   const t = useT();
   const router = useRouter();
   const params = useSearchParams();
@@ -228,7 +234,7 @@ export function TelaDoBling() {
 
       {e && <Configuracao estado={e} ocupado={ocupado} rodar={rodar} />}
 
-      {e?.importado_em && <LevarAoFunil retrato={retrato} ocupado={ocupado} rodar={rodar} />}
+      {e?.importado_em && <LevarAoFunil retrato={retrato} ocupado={ocupado} rodar={rodar} inicial={funilInicial} />}
 
       {retrato.compradores.ignorados.length > 0 && (
         <Card>
@@ -527,10 +533,24 @@ function Configuracao({ estado, ocupado, rodar }: { estado: NonNullable<RetratoD
   );
 }
 
-function LevarAoFunil({ retrato, ocupado, rodar }: { retrato: RetratoDoBling; ocupado: string | null; rodar: Rodar }) {
+function LevarAoFunil({
+  retrato,
+  ocupado,
+  rodar,
+  inicial,
+}: {
+  retrato: RetratoDoBling;
+  ocupado: string | null;
+  rodar: Rodar;
+  inicial?: FunilInicial;
+}) {
   const t = useT();
-  const [marcacoes, setMarcacoes] = useState("mkt");
-  const [modo, setModo] = useState<"e" | "ou">("e");
+  const [marcacoes, setMarcacoes] = useState(inicial?.marcacoes.join(", ") ?? "mkt");
+  const [modo, setModo] = useState<"e" | "ou">(inicial?.modo ?? "e");
+  // Chegando da lista de Contatos, o formulário é o destino: rola até ele.
+  useEffect(() => {
+    if (inicial) document.getElementById("levar-ao-funil")?.scrollIntoView({ block: "start" });
+  }, [inicial]);
   const [quantidade, setQuantidade] = useState("50");
   const [previa, setPrevia] = useState<null | { entram: number; pulados: Record<string, number>; regras_ativas: { automacoes: number; follow_ups: number } }>(null);
   const filtro = () => ({
@@ -543,7 +563,7 @@ function LevarAoFunil({ retrato, ocupado, rodar }: { retrato: RetratoDoBling; oc
   });
 
   return (
-    <Card>
+    <Card id="levar-ao-funil">
       <CardHeader>
         <CardTitle>{t("Levar ao funil")}</CardTitle>
         <CardDescription>{t("Escolhe pelos que mais gastaram e cria negócios na etapa Selecionado do funil MktPlaces. Até 300 por vez.")}</CardDescription>

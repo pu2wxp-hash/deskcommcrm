@@ -23,6 +23,7 @@ import { loadAuthUser } from "@/lib/auth/server";
 import { orgAtivaDaApi } from "@/lib/auth/require-role";
 import { parDeContatos } from "@/lib/contacts/duplicados";
 import { createClient } from "@/lib/supabase/server";
+import { blingSemConversa } from "@/lib/bling/fora-sem-conversa";
 
 /**
  * As dispensas ("não são a mesma empresa") são lidas pelo cliente administrador. O
@@ -121,6 +122,13 @@ function fakeSupabase(
       builder.in = (coluna: string, valores: unknown[]) => {
         registro.filtros.push([`${coluna} in`, valores]);
         filtros.push((l) => valores.includes(l[coluna]));
+        return builder;
+      };
+      // O único `or` da rota é o de `lib/bling/fora-sem-conversa.ts` (MP1, D9):
+      // aplicado com a mesma regra, em memória.
+      builder.or = (expressao: string) => {
+        registro.filtros.push(["or", expressao]);
+        filtros.push((l) => !blingSemConversa(l as { source?: string | null; last_activity_at?: string | null }));
         return builder;
       };
       builder.not = (coluna: string, _operador: "is", valor: unknown) => {
@@ -257,6 +265,26 @@ describe("a varredura de duplicados responde ao que foi LIDO", () => {
     const grupos = json.data as Array<{ contatos: Array<{ id: string }> }>;
     expect(grupos).toHaveLength(1);
     expect(grupos[0]!.contatos.map((c) => c.id).sort()).toEqual(["contato-0005", "contato-0400"]);
+  });
+
+  it("MP1 (D9): fichas do Bling sem conversa ficam fora da varredura; a que já conversou entra", async () => {
+    const linhas = base(10);
+    linhas[1] = contato(2, { phone_number: "+553198966398", source: "bling", last_activity_at: null });
+    linhas[2] = contato(3, { phone_number: "+5531998966398", source: "bling", last_activity_at: null });
+    linhas[3] = contato(4, { phone_number: "+553197777777", source: "bling", last_activity_at: "2026-11-01T00:00:00Z" });
+    linhas[4] = contato(5, { phone_number: "+5531997777777" });
+    const { client, consultas } = fakeSupabase({ contacts: linhas });
+    vi.mocked(createClient).mockResolvedValue(client as never);
+
+    const json = await corpo(await chamar());
+
+    expect(json.meta.contatos_varridos).toBe(8);
+    const grupos = json.data as Array<{ contatos: Array<{ id: string }> }>;
+    expect(grupos.map((g) => g.contatos.map((c) => c.id).sort())).toEqual([["contato-0004", "contato-0005"]]);
+    expect(consultas.find((c) => c.tabela === "contacts")?.filtros).toContainEqual([
+      "or",
+      "source.is.null,source.neq.bling,last_activity_at.not.is.null",
+    ]);
   });
 
   it("borda: exatamente 2.000 contatos ainda é `varreu_tudo: true`", async () => {
