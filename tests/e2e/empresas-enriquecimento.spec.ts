@@ -155,10 +155,10 @@ test("Empresas › Enriquecimento: interruptor, chave, tetos, uso, filas e o err
 
   const interruptor = page.getByRole("switch", { name: "Google Maps e site" });
   await expect(interruptor).toHaveAttribute("aria-checked", "false");
-  await expect(secao.getByText("Chave de mapas")).toBeVisible();
+  await expect(secao.getByText("Chave de mapas", { exact: true })).toBeVisible();
   await expect(secao.getByText(/Places API \(New\) não está habilitada/)).toBeVisible();
-  await expect(secao.getByText("Buscas (Text Search Pro)", { exact: false })).toBeVisible();
-  await expect(secao.getByText("Filas")).toBeVisible();
+  await expect(secao.getByText(/^Buscas \(Text Search Pro\)/)).toBeVisible();
+  await expect(secao.getByText("Filas", { exact: true })).toBeVisible();
   await expect(secao.getByText("Maps e site só andam com o interruptor ligado.")).toBeVisible();
   await expect(page.getByLabel("Teto mensal de buscas")).toHaveValue("4500");
   await expect(page.getByLabel("Teto mensal de detalhes")).toHaveValue("900");
@@ -195,8 +195,8 @@ test("ficha da empresa: site, mapa com atribuição, contato por company_id e co
   for (const valor of [CELULAR_DA_RECEITA, FIXO_DO_MAPS, WHATSAPP_DO_SITE, EMAIL_DO_SITE]) {
     await expect(encontrados.getByText(valor)).toBeVisible();
   }
-  await expect(encontrados.getByText("Receita Federal")).toBeVisible();
-  await expect(encontrados.getByRole("cell", { name: "Google Maps" })).toBeVisible();
+  await expect(encontrados.getByRole("cell", { name: "Receita Federal" })).toBeVisible();
+  await expect(encontrados.getByRole("cell", { name: "Google Maps", exact: true })).toBeVisible();
   await page.screenshot({ path: `${EVIDENCIA}/249-3-ficha-da-empresa.png`, fullPage: true });
 
   // A ficha já tem telefone: o WhatsApp do site entra nos outros telefones dela.

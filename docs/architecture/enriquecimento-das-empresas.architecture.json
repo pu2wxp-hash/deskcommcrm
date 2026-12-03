@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Enriquecimento das empresas",
+    "subtitle": "Receita em fila para toda organização com o módulo de empresas; Google Maps e o site da empresa só com o interruptor da organização (MP1, D11 e D12)",
+    "output": "enriquecimento-das-empresas.html",
+    "quality_profile": "standard"
+  },
+  "lanes": [
+    { "id": "humano", "label": "Pessoa" },
+    { "id": "app", "label": "App" },
+    { "id": "fora", "label": "Fora" },
+    { "id": "db", "label": "Banco" }
+  ],
+  "mainPath": ["criacao", "cron", "fila", "brasilapi", "maps", "places", "site", "sites", "ficha", "companies", "tela"],
+  "nodes": [
+    { "id": "criacao", "lane": "humano", "col": 0, "type": "ui", "label": "Nova empresa / importação / Bling", "sublabel": "a criação só marca enrichment_status = pending" },
+    { "id": "cron", "lane": "app", "col": 1, "type": "service", "label": "/api/v1/cron/enriquecimento-empresas", "sublabel": "1/min; piso ocioso 'enriquecimento'; 45 s, até 20 s para a Receita; rodízio entre organizações; audita só com efeito" },
+    { "id": "fila", "lane": "app", "col": 2, "type": "service", "label": "lib/crm-b2b/enrich-fila.ts", "sublabel": "1 consulta/s; nunca sobrescreve; nova tentativa com espera; pausa de 1 h após 5 recusas" },
+    { "id": "brasilapi", "lane": "fora", "col": 2, "type": "external", "label": "BrasilAPI (Receita)", "sublabel": "cnpj/v1" },
+    { "id": "maps", "lane": "app", "col": 3, "type": "service", "label": "lib/crm-b2b/enrich-maps.ts", "sublabel": "só com interruptor; Text Search Pro + Place Details Enterprise; aceite por município/UF e CEP ou Jaro-Winkler; tetos mensais" },
+    { "id": "places", "lane": "fora", "col": 3, "type": "external", "label": "Google Places API (New)", "sublabel": "chave de map_provider_credentials" },
+    { "id": "site", "lane": "app", "col": 4, "type": "service", "label": "lib/crm-b2b/enrich-site-contatos.ts", "sublabel": "robots.txt, home + até 2 páginas de contato; lerPaginaDoSite (SSRF, portas, tipo, corte descomprimido)" },
+    { "id": "sites", "lane": "fora", "col": 4, "type": "external", "label": "Site da empresa", "sublabel": "só http/https nas portas 80/443" },
+    { "id": "ficha", "lane": "app", "col": 5, "type": "service", "label": "lib/crm-b2b/enriquecimento-ficha.ts", "sublabel": "telefone na ficha do principal (WhatsApp do site › celular do Maps › celular do site); Receita nunca; marcações enr:*" },
+    { "id": "companies", "lane": "db", "col": 5, "type": "database", "label": "companies + contatos_extras (migration 9624)", "sublabel": "website, maps_url, place_id, maps_estado; enriquecimento_config, enriquecimento_uso, enriquecimento_instalacao" },
+    { "id": "contatos", "lane": "db", "col": 6, "type": "database", "label": "contacts + contact_phones", "sublabel": "origem enriquecimento; um número, uma ficha" },
+    { "id": "tela", "lane": "humano", "col": 6, "type": "ui", "label": "Empresas › Enriquecimento e a ficha da empresa", "sublabel": "interruptor, chave, tetos, uso, filas; site, mapa com 'Google Maps', Outros contatos encontrados, Copiar para a ficha" },
+    { "id": "avisos", "lane": "app", "col": 7, "type": "service", "label": "Central de avisos (enriquecimento_aviso)", "sublabel": "teto do Google atingido; fila da Receita parada" },
+    { "id": "lgpd", "lane": "app", "col": 7, "type": "service", "label": "export e redação LGPD", "sublabel": "contatos_nas_empresas no export; redação limpa contatos_extras" }
+  ],
+  "edges": [
+    { "id": "e1", "from": "criacao", "to": "companies", "label": "pending" },
+    { "id": "e2", "from": "cron", "to": "fila", "label": "toda org com crm_b2b" },
+    { "id": "e3", "from": "fila", "to": "brasilapi", "label": "GET cnpj" },
+    { "id": "e4", "from": "fila", "to": "companies", "label": "preenche só o vazio" },
+    { "id": "e5", "from": "cron", "to": "maps", "label": "orgs com interruptor" },
+    { "id": "e6", "from": "maps", "to": "places", "label": "searchText / place details" },
+    { "id": "e7", "from": "cron", "to": "site", "label": "orgs com interruptor" },
+    { "id": "e8", "from": "site", "to": "sites", "label": "GET limitado" },
+    { "id": "e9", "from": "maps", "to": "companies", "label": "place_id, website, phone, contatos_extras" },
+    { "id": "e10", "from": "site", "to": "ficha", "label": "achados" },
+    { "id": "e11", "from": "ficha", "to": "contatos", "label": "telefone, contact_phones, marcações" },
+    { "id": "e12", "from": "tela", "to": "companies", "label": "GET/PATCH /api/v1/companies/enriquecimento" },
+    { "id": "e13", "from": "tela", "to": "contatos", "label": "POST /api/v1/companies/:id/contatos-extras" },
+    { "id": "e14", "from": "maps", "to": "avisos", "label": "teto atingido" },
+    { "id": "e15", "from": "fila", "to": "avisos", "label": "Receita pausada" },
+    { "id": "e16", "from": "companies", "to": "lgpd", "label": "contatos_extras" }
+  ]
+}

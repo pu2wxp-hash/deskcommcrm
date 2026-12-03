@@ -4881,11 +4881,11 @@ são chamados: o que o enriquecimento acharia é semeado por SQL. Evidência em 
 
 | # | Jornada | Status |
 |---|---|---|
-| J79.1 | Seção desligada por padrão; "Places API (New) não está habilitada" aparece em frase; tetos 4500/900; "Maps e site só andam com o interruptor ligado" | ver o corpo do PR (rodada local) |
-| J79.2 | Ligar o interruptor grava `enriquecimento_config.ligado`; "Salvar tetos" grava o teto | ver o corpo do PR (rodada local) |
-| J79.3 | Ficha da empresa: site, "Ver no mapa · Google Maps", contato por `company_id`, os 4 itens encontrados com a origem | ver o corpo do PR (rodada local) |
-| J79.4 | "Copiar para a ficha": WhatsApp entra em `contact_phones` ("WhatsApp do site"); e-mail vira o e-mail da ficha | ver o corpo do PR (rodada local) |
-| J79.5 | O site é editável em "Editar empresa" | ver o corpo do PR (rodada local) |
+| J79.1 | Seção desligada por padrão; "Places API (New) não está habilitada" aparece em frase; tetos 4500/900; "Maps e site só andam com o interruptor ligado" | **PASS** — local, 03/12/2026, banco fresco do baseline + `next start` (`empresas-enriquecimento.spec.ts`, 3 testes, 8,7 s). Evidência: `evidence/mp1/249-1-enriquecimento-desligado.png` |
+| J79.2 | Ligar o interruptor grava `enriquecimento_config.ligado`; "Salvar tetos" grava o teto | **PASS** — local, 03/12/2026, banco fresco do baseline + `next start` (`empresas-enriquecimento.spec.ts`, 3 testes, 8,7 s). Evidência: `evidence/mp1/249-2-enriquecimento-ligado-e-tetos.png` |
+| J79.3 | Ficha da empresa: site, "Ver no mapa · Google Maps", contato por `company_id`, os 4 itens encontrados com a origem | **PASS** — local, 03/12/2026, banco fresco do baseline + `next start` (`empresas-enriquecimento.spec.ts`, 3 testes, 8,7 s). Evidência: `evidence/mp1/249-3-ficha-da-empresa.png` |
+| J79.4 | "Copiar para a ficha": WhatsApp entra em `contact_phones` ("WhatsApp do site"); e-mail vira o e-mail da ficha | **PASS** — local, 03/12/2026, banco fresco do baseline + `next start` (`empresas-enriquecimento.spec.ts`, 3 testes, 8,7 s). Evidência: `evidence/mp1/249-4-copiado-para-a-ficha.png` |
+| J79.5 | O site é editável em "Editar empresa" | **PASS** — local, 03/12/2026, banco fresco do baseline + `next start` (`empresas-enriquecimento.spec.ts`, 3 testes, 8,7 s). Evidência: `evidence/mp1/249-5-site-editado.png` |
 
 ## Casca — barra lateral durante scroll lock `[P1]`
 
