@@ -34,8 +34,26 @@ function cmp(a: unknown, b: unknown): number {
   return sa < sb ? -1 : sa > sb ? 1 : 0;
 }
 
-function condicaoSimples(coluna: string, op: string, alvo: string): Cond {
+/** `coluna` ou `coluna->>chave` (o caminho JSON do PostgREST, só um nível). */
+function ler(l: Linha, coluna: string): unknown {
+  const [col, chave] = coluna.split("->>");
+  if (chave === undefined) return l[col as string];
+  const obj = l[col as string];
+  if (!obj || typeof obj !== "object") return null;
+  const v = (obj as Record<string, unknown>)[chave];
+  return v === null || v === undefined ? null : typeof v === "object" ? JSON.stringify(v) : String(v);
+}
+
+function condicaoSimples(colunaBruta: string, op: string, alvo: string): Cond {
+  const coluna = "__v";
+  const comValor = (c: Cond): Cond => (l) => c({ __v: ler(l, colunaBruta) });
+  return comValor(condicaoDireta(coluna, op, alvo));
+}
+
+function condicaoDireta(coluna: string, op: string, alvo: string): Cond {
   switch (op) {
+    case "neq":
+      return (l) => l[coluna] != null && valor(l[coluna]) !== alvo;
     case "is":
       return (l) => (alvo === "null" ? l[coluna] == null : String(l[coluna]) === alvo);
     case "eq":
