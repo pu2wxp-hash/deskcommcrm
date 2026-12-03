@@ -154,6 +154,8 @@ export type InboxKind =
   // `ref_kind='conversation'` e dedup por (kind, conversa): o mesmo contato
   // descartado duas vezes no mesmo dia é UM aviso, não dois.
   | 'followup_descartado'
+  // MP1: avisos da integração com o Bling (`lib/bling/avisos.ts`).
+  | 'bling_aviso'
   | 'other';
 
 export interface InboxItemRow {

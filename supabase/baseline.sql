@@ -10521,6 +10521,11 @@ alter table public.agent_inbox_items
     -- que nunca sairia. Nasce com `ref_kind='conversation'` (destino clicável) e
     -- dedup por (kind, conversa). Entra NESTA lista (#159, bloco único).
     'followup_descartado',
+    -- (migration 9623, MP1) Aviso da integração com o Bling: 3 falhas seguidas,
+    -- precisa reconectar, teto diário 3 dias seguidos, mais de 2% sumidos, loja
+    -- pendente e ensaio parado. Nasce sem ref (destino geral: a tela do Bling,
+    -- só admin) e com dedup por título enquanto aberto (`lib/bling/avisos.ts`).
+    'bling_aviso',
     'other'
   ));
 

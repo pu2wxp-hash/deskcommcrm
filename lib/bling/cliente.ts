@@ -85,7 +85,7 @@ export async function lerConexao(db: SupabaseClient, orgId: string): Promise<Con
 
 const dormirDeVerdade = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-async function cifrar(db: SupabaseClient, texto: string): Promise<string> {
+export async function cifrar(db: SupabaseClient, texto: string): Promise<string> {
   const c = await encryptWebhookSecret(db, texto);
   if (!c) throw new ErroDoBling("transitorio");
   return c;
@@ -129,7 +129,7 @@ function basic(clientId: string, segredo: string): string {
   return `Basic ${Buffer.from(`${clientId}:${segredo}`).toString("base64")}`;
 }
 
-async function comTempoLimite(f: typeof fetch, url: string, init: RequestInit, ms: number): Promise<Response> {
+export async function comTempoLimite(f: typeof fetch, url: string, init: RequestInit, ms: number): Promise<Response> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), ms);
   try {
@@ -139,7 +139,7 @@ async function comTempoLimite(f: typeof fetch, url: string, init: RequestInit, m
   }
 }
 
-async function corpoJson(r: Response): Promise<unknown> {
+export async function corpoJson(r: Response): Promise<unknown> {
   try {
     return await r.json();
   } catch {

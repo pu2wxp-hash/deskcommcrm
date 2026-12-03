@@ -95,7 +95,7 @@ export async function garantirFunil(db: SupabaseClient, orgId: string): Promise<
       if (e2.code === "23505") return garantirFunil(db, orgId);
       throw new Error(`crm_pipelines insert: ${e2.message}`);
     }
-    funil = criado as typeof funil;
+    funil = criado as unknown as typeof funil;
     criouAlgo = true;
   }
   const pipelineId = funil!.id;

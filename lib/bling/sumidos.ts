@@ -63,13 +63,13 @@ export async function faseSumidos(ctx: ContextoDaFase): Promise<boolean> {
     while (c.confirmando === null) {
       if (!ctx.cli.podeChamar()) return false;
       const lista = await paginaDePedidos(ctx, { dataInicial: c.de, dataFinal: c.ate }, c.pagina);
-      const vistos = [...c.vistos, ...lista.map((p) => p.id)];
+      const vistos: number[] = [...c.vistos, ...lista.map((p) => p.id)];
       if (lista.length >= LIMITE_DA_PAGINA) {
         c = { ...c, pagina: c.pagina + 1, vistos };
       } else {
         const visto = new Set(vistos);
-        const { de, ate } = c;
-        const nossos = await lerTudo<{ id: number }>((a, b) =>
+        const { de, ate }: { de: string; ate: string } = c;
+        const nossos: { id: number }[] = await lerTudo<{ id: number }>((a: number, b: number) =>
           ctx.db
             .from("bling_pedidos")
             .select("id")
@@ -81,7 +81,7 @@ export async function faseSumidos(ctx: ContextoDaFase): Promise<boolean> {
             .order("id")
             .range(a, b),
         );
-        const sumidos = nossos.map((p) => Number(p.id)).filter((id) => !visto.has(id));
+        const sumidos: number[] = nossos.map((p) => Number(p.id)).filter((id) => !visto.has(id));
         somar(ctx, "sumidos_candidatos", sumidos.length);
         if (nossos.length > 0 && sumidos.length / nossos.length > LIMIAR_DOS_SUMIDOS) {
           // Mais de 2%: provavelmente a listagem falhou, não o Bling apagou.
@@ -94,9 +94,10 @@ export async function faseSumidos(ctx: ContextoDaFase): Promise<boolean> {
       }
       await gravarCursor(ctx, "sumidos", c);
     }
-    while (c.confirmando.length > 0) {
+    let fila: number[] = c.confirmando ?? [];
+    while (fila.length > 0) {
       if (!ctx.cli.podeChamar()) return false;
-      const id = c.confirmando[0]!;
+      const id = fila[0]!;
       const corpo = await ctx.cli.get(`/pedidos/vendas/${id}`);
       if (corpo === null) {
         const { data } = await ctx.db
@@ -116,7 +117,8 @@ export async function faseSumidos(ctx: ContextoDaFase): Promise<boolean> {
           somar(ctx, "sumidos_atualizados");
         }
       }
-      c = { ...c, confirmando: c.confirmando.slice(1) };
+      fila = fila.slice(1);
+      c = { ...c, confirmando: fila };
       await gravarCursor(ctx, "sumidos", c);
     }
   } catch (e) {

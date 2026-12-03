@@ -1,4 +1,4 @@
--- manifest: **Compradores dos marketplaces lidos do Bling (MP1, parte A).** Nove tabelas só do servidor (RLS ligada, sem policy, sem permissão para `anon` e `authenticated`): `bling_conexoes` (credenciais e tokens cifrados com `fn_encrypt_oauth`; conta do Bling única entre conexões não desconectadas), `bling_estado` (fase, `geracao`, aluguel, mapas, cursores, uso), `bling_compradores` (único por organização + conta + `doc_hash`), `bling_comprador_contatos` (cada contato do Bling pertence a um comprador), `bling_pedidos` (fonte da classificação; `orders` é a projeção), `bling_marcas` (HMAC com sal por linha do documento de quem foi anonimizado), `bling_envios_ao_funil` (fila do "Levar ao funil"), `bling_execucoes` (log das fases, sem dado pessoal) e `bling_instalacao` (uma linha, teto de chamadas ao `/oauth/token` da instalação). Funções novas: `fn_bling_regravar_marcacoes(org, contato, novas)` troca só as marcações `mkt`/`mkt:*`, numa instrução, e só quando o conjunto muda; `fn_bling_documento_marcado(org, doc_hash)` responde se o documento pertence a um titular anonimizado; `fn_bling_reservar_token(teto)` reserva, num UPDATE só, uma chamada ao `/oauth/token` dentro do teto de 60 s da instalação; o gatilho `trg_bling_ao_anonimizar` (`after update of is_anonymized` em `contacts`) deixa o comprador ignorado para sempre, apaga CPF, CNPJ, nome, agregados e as linhas de `bling_pedidos`, e troca o `doc_hash` pela marca. Nenhuma função faz HTTP. Idempotente; espelho no apêndice do `supabase/baseline.sql`, antes da VARREDURA anon e fora da janela 9243→VARREDURA. Gate: `tests/invariants/bling-compradores.test.ts`.
+-- manifest: **Compradores dos marketplaces lidos do Bling (MP1, parte A).** Nove tabelas só do servidor (RLS ligada, sem policy, sem permissão para `anon` e `authenticated`): `bling_conexoes` (credenciais e tokens cifrados com `fn_encrypt_oauth`; conta do Bling única entre conexões não desconectadas), `bling_estado` (fase, `geracao`, aluguel, mapas, cursores, uso), `bling_compradores` (único por organização + conta + `doc_hash`), `bling_comprador_contatos` (cada contato do Bling pertence a um comprador), `bling_pedidos` (fonte da classificação; `orders` é a projeção), `bling_marcas` (HMAC com sal por linha do documento de quem foi anonimizado), `bling_envios_ao_funil` (fila do "Levar ao funil"), `bling_execucoes` (log das fases, sem dado pessoal) e `bling_instalacao` (uma linha, teto de chamadas ao `/oauth/token` da instalação). Funções novas: `fn_bling_regravar_marcacoes(org, contato, novas)` troca só as marcações `mkt`/`mkt:*`, numa instrução, e só quando o conjunto muda; `fn_bling_documento_marcado(org, doc_hash)` responde se o documento pertence a um titular anonimizado; `fn_bling_reservar_token(teto)` reserva, num UPDATE só, uma chamada ao `/oauth/token` dentro do teto de 60 s da instalação; o gatilho `trg_bling_ao_anonimizar` (`after update of is_anonymized` em `contacts`) deixa o comprador ignorado para sempre, apaga CPF, CNPJ, nome, agregados e as linhas de `bling_pedidos`, e troca o `doc_hash` pela marca. O kind `bling_aviso` entra no bloco ÚNICO do `agent_inbox_items_kind_check` (lista inteira reconstruída aqui, igual ao baseline). Nenhuma função faz HTTP. Idempotente; espelho no apêndice do `supabase/baseline.sql`, antes da VARREDURA anon e fora da janela 9243→VARREDURA. Gate: `tests/invariants/bling-compradores.test.ts`.
 
 -- =====================================================================
 -- MP1 — Compradores dos marketplaces (Bling), parte A.
@@ -356,3 +356,65 @@ revoke all on function public.fn_bling_reservar_token(integer) from public, anon
 grant execute on function public.fn_bling_reservar_token(integer) to service_role;
 
 notify pgrst, 'reload schema';
+
+-- ── 10. Aviso na Central: kind `bling_aviso` ───────────────────────────
+-- Reconstrói o CHECK com a lista INTEIRA do bloco único do baseline (gate
+-- `tests/unit/kind-check-migration-x-baseline.test.ts`), mais `bling_aviso`.
+do $$
+begin
+  alter table public.agent_inbox_items
+    drop constraint if exists agent_inbox_items_kind_check;
+  alter table public.agent_inbox_items
+    add constraint agent_inbox_items_kind_check check (kind in (
+    'appointment_outcome_required',
+    'appointment_recovery_review',
+    'qr_rescan',
+    'routing_unassigned',
+    'job_dead',
+    'event_dead',
+    'budget_exceeded',
+    'handoff',
+    'promotion_review',
+    'judge_unaligned',
+    'followup_dead',
+    'snooze_expired',
+    'next_action_ambiguous',
+    'risk_backlog_seeded',
+    'reactivation_expired',
+    'capabilities_missing',
+    'message_send_stuck',
+    'midia_nao_lida',
+    'channel_template_review',
+    'channel_number_alert',
+    'promise_unfulfilled',
+    'contact_proposal_expired',
+    'budget_warning',
+    'conhecimento_nao_indexado',
+    'voice_call_missed',
+    'case_stale',
+    'aviso_de_caso_nao_entregue',
+    'followup_sem_agente',
+    'canal_mudo_sem_numero',
+    'proposal_expired_notice',
+    'proposal_acceptance_rate_drop',
+    'proposal_promised_not_created',
+    'proposta_travada',
+    'proposta_pronta_para_revisao',
+    'org_reativada',
+    'jev_pedido_de_humano',
+    'jev_parar_de_receber',
+    'canal_pausado',
+    'cobranca',
+    'email_de_login_trocado',
+    'task_due',
+    'task_overdue',
+    'recuperacao_da_queda',
+    'cliente_sem_resposta_na_queda',
+    'assinatura_desconectada',
+    'channel_template_review_direct',
+    'routing_ia_wait_expired',
+    'followup_descartado',
+    'bling_aviso',
+    'other'
+  ));
+end $$;

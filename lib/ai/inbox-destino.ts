@@ -219,6 +219,8 @@ export const POLITICAS_DE_AVISO = {
   // onde o retorno foi combinado e é ali que a pessoa pode retomar. A orientação
   // não manda "revisar" nada — nada está quebrado; o atendimento mudou e a
   // mensagem prometida deixou de fazer sentido no fio antigo.
+  // MP1 (Bling): avisos da integração; sem ref, o destino é a tela do Bling.
+  bling_aviso: { refs: [], orientacao: "Abra Integrações › Bling para ver o estado da integração e o que fazer.", geral: { papel: "admin", href: "/app/integrations/bling", rotulo: "Abrir integração com o Bling" } },
   followup_descartado: { refs: ["conversation"], orientacao: "Abra a conversa e veja o que ficou combinado. Se ainda fizer sentido, retome o contato por ali." },
   // (migration 9027, issue #3371) O aviso nasce SEM referência: o que o conserta
   // não é uma linha do banco, é o login da conta — e o login mora na tela de

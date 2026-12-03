@@ -142,6 +142,7 @@ export const KIND_LABEL = {
   // que nunca sairia. O rótulo diz o que o CLIENTE deixa de receber — não
   // "job descartado", que é vocabulário de fila.
   followup_descartado: "Um retorno combinado com o cliente não vai sair",
+  bling_aviso: "Aviso da integração com o Bling",
   other: "Aviso do assistente",
 } as const satisfies Record<InboxKind, string>;
 
