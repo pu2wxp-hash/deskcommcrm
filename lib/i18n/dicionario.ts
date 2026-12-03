@@ -39,6 +39,7 @@ import { TEXTOS_AGENDA_CONFIGURACAO } from "./agenda-configuracao";
 import { TEXTOS_AGENDA_SERVICOS } from "./agenda-servicos";
 import { TEXTOS_PAINEL_GOOGLE_ADS } from "./painel-google-ads";
 import { TEXTOS_BLING } from "./bling";
+import { TEXTOS_ENRIQUECIMENTO } from "./enriquecimento";
 import { TEXTOS_APARENCIA } from "./aparencia";
 import { TEXTOS_ATALHOS_EXTERNOS } from "./atalhos-externos";
 import { TEXTOS_CONSULTA_DE_ASSINATURAS } from "./consulta-de-assinaturas";
@@ -68,6 +69,7 @@ export const DICIONARIO: Traducoes = {
   "Insira de quantos em quantos dias": { es: "Indique cada cuántos días" },
   ...TEXTOS_PAINEL_GOOGLE_ADS,
   ...TEXTOS_BLING,
+  ...TEXTOS_ENRIQUECIMENTO,
   "O App ID e o Configuration ID são só números. Copie de novo do painel da Meta.": { es: "El App ID y el Configuration ID son solo números. Cópielos de nuevo del panel de Meta." },
   "Conexão pelo Facebook salva.": { es: "Conexión por Facebook guardada." },
   "Conexão pelo Facebook (Embedded Signup)": { es: "Conexión por Facebook (Embedded Signup)" },

@@ -156,6 +156,8 @@ export type InboxKind =
   | 'followup_descartado'
   // MP1: avisos da integração com o Bling (`lib/bling/avisos.ts`).
   | 'bling_aviso'
+  // MP1: avisos do enriquecimento das empresas (`lib/crm-b2b/enriquecimento-avisos.ts`).
+  | 'enriquecimento_aviso'
   | 'other';
 
 export interface InboxItemRow {

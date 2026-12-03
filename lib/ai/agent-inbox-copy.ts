@@ -143,6 +143,7 @@ export const KIND_LABEL = {
   // "job descartado", que é vocabulário de fila.
   followup_descartado: "Um retorno combinado com o cliente não vai sair",
   bling_aviso: "Aviso da integração com o Bling",
+  enriquecimento_aviso: "Aviso do enriquecimento das empresas",
   other: "Aviso do assistente",
 } as const satisfies Record<InboxKind, string>;
 

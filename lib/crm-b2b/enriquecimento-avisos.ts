@@ -21,7 +21,7 @@ export type AvisoDeEnriquecimento =
 
 type Tipo = AvisoDeEnriquecimento["tipo"];
 
-export const TEXTOS_DOS_AVISOS_DE_ENRIQUECIMENTO: Record<Tipo, { titulo: string; corpo: string; severidade: "warn" | "error" }> = {
+export const TEXTOS_DOS_AVISOS_DE_ENRIQUECIMENTO: Record<Tipo, { titulo: string; corpo: string; severidade: "warn" | "critical" }> = {
   teto_text_search: {
     titulo: "Enriquecimento: o teto mensal de buscas no Google Maps foi atingido",
     corpo: "As {n} buscas do mês no Google Maps foram usadas. A fila do Maps parou até o mês virar ou até alguém aumentar o teto em Empresas › Enriquecimento. A Receita e a leitura dos sites continuam.",

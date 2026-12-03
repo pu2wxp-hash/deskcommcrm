@@ -221,6 +221,8 @@ export const POLITICAS_DE_AVISO = {
   // mensagem prometida deixou de fazer sentido no fio antigo.
   // MP1 (Bling): avisos da integração; sem ref, o destino é a tela do Bling.
   bling_aviso: { refs: [], orientacao: "Abra Integrações › Bling para ver o estado da integração e o que fazer.", geral: { papel: "admin", href: "/app/integrations/bling", rotulo: "Abrir integração com o Bling" } },
+  // MP1 (enriquecimento das empresas): teto do Google e fila da Receita parada; o destino é Empresas.
+  enriquecimento_aviso: { refs: [], orientacao: "Abra Empresas › Enriquecimento para ver as filas, os tetos e o que fazer.", geral: { papel: "admin", href: "/app/companies", rotulo: "Abrir Empresas" } },
   followup_descartado: { refs: ["conversation"], orientacao: "Abra a conversa e veja o que ficou combinado. Se ainda fizer sentido, retome o contato por ali." },
   // (migration 9027, issue #3371) O aviso nasce SEM referência: o que o conserta
   // não é uma linha do banco, é o login da conta — e o login mora na tela de
