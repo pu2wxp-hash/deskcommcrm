@@ -148,6 +148,19 @@ describe("MP1 · 232 — sem efeito colateral", () => {
 });
 
 describe("MP1 · 240 — lojas", () => {
+  it("loja que o Bling não descreve fica pendente já no ensaio e não materializa", async () => {
+    const c = await cenarioBase();
+    c.sim.contato({ id: 8, nome: "Gil Desconhecido", tipo: "F", numeroDocumento: cpf("222333444"), celular: "51993332222" });
+    c.sim.pedido({ id: 16, data: diasAtras(2), total: 45, contatoId: 8, situacaoId: 9, lojaId: 299 });
+    await c.rodarAte((f) => f === "aguardando_importar");
+    expect((c.estado().ensaio as Record<string, unknown>).lojas_pendentes).toEqual(["299"]);
+    await c.importar();
+    await c.rodarAte((f) => f === "completando" || f === "em_dia");
+    await c.rodar(3);
+    expect(porNome(c, "Gil Desconhecido")).toBeUndefined();
+    expect(porNome(c, "Ana Compradora")).toBeDefined();
+  });
+
   it("loja própria não gera comprador; loja nova depois da importação fica pendente, sem materializar, com aviso", async () => {
     const c = await cenarioBase();
     await importado(c);

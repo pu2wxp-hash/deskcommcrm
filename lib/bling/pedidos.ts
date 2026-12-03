@@ -57,9 +57,12 @@ export async function canalDaLoja(ctx: ContextoDaFase, lojaId: number): Promise<
     descricao: c?.descricao,
     agrupador: c?.tipo ? ctx.estado.cache?.tipos?.[c.tipo] ?? null : null,
   });
-  // Antes de importar, o Luciano confere o mapa sugerido; depois, loja nova
-  // espera a escolha dele (D6) — exceto a loja 0, que nasce Ignorar.
-  const canal: CanalDaLoja = ctx.estado.importado_em && lojaId !== 0 ? "pendente" : sugerido;
+  // Antes de importar, quem administra confere o mapa sugerido; depois, loja nova
+  // espera a escolha (D6) — exceto a loja 0, que nasce Ignorar. Loja que o Bling
+  // não descreve (canal apagado ou ilegível) também espera: chutar "Loja própria"
+  // esconderia os compradores dela sem ninguém decidir.
+  const desconhecida = lojaId !== 0 && !c;
+  const canal: CanalDaLoja = lojaId !== 0 && (ctx.estado.importado_em || desconhecida) ? "pendente" : sugerido;
   const mapa_lojas = { ...(ctx.estado.mapa_lojas ?? {}), [chave]: canal };
   const cache = { ...(ctx.estado.cache ?? {}), canais };
   // Mapa e cache não dependem da geração: são fatos da conta, não trabalho da fase.

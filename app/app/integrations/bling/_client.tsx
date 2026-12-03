@@ -401,7 +401,7 @@ function Ensaio({ ensaio, ocupado, rodar }: { ensaio: unknown; ocupado: string |
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <div>
             <dt className="text-muted-foreground">{t("Compradores")}</dt>
-            <dd>{num("compradores")}</dd>
+            <dd data-testid="bling-ensaio-compradores">{num("compradores")}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">{t("Recorrentes")}</dt>
@@ -421,7 +421,7 @@ function Ensaio({ ensaio, ocupado, rodar }: { ensaio: unknown; ocupado: string |
           </div>
           <div>
             <dt className="text-muted-foreground">{t("Lojas pendentes")}</dt>
-            <dd>{num("lojas_pendentes")}</dd>
+            <dd data-testid="bling-ensaio-lojas-pendentes">{Array.isArray(e.lojas_pendentes) ? e.lojas_pendentes.length : 0}</dd>
           </div>
         </dl>
         <Button disabled={ocupado !== null} onClick={() => rodar("importar", () => acao({ acao: "importar" }), t("Importação confirmada."))}>
