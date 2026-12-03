@@ -125,21 +125,22 @@ export async function lerPainelDoEnriquecimento(db: SB, org: string, agora = new
 /** Grava o interruptor e os tetos. Audita `companies.enrichment_toggled` com o que mudou (nada sensível). */
 export async function gravarConfigDoEnriquecimento(
   db: SB,
-  org: string,
+  orgId: string,
   ator: string,
   mudanca: MudancaDoEnriquecimento,
   requestId: string,
 ): Promise<void> {
   const { error } = await db
     .from("enriquecimento_config")
-    .upsert({ organization_id: org, ...mudanca, alterado_por: ator, updated_at: new Date().toISOString() }, { onConflict: "organization_id" });
+    .upsert({ organization_id: orgId, ...mudanca, alterado_por: ator, updated_at: new Date().toISOString() }, { onConflict: "organization_id" });
   if (error) throw new Error(`gravação do enriquecimento falhou: ${error.message}`);
   void audit({
-    organizationId: org,
+    organizationId: orgId,
     actorUserId: ator,
     action: "companies.enrichment_toggled",
     resourceType: "enriquecimento_config",
-    resourceId: org,
+    // A linha de `enriquecimento_config` é a da organização: o uuid dela é a chave.
+    resourceId: orgId,
     requestId,
     bypassedRls: true,
     metadata: { ...mudanca },
