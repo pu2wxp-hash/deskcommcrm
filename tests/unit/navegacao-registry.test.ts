@@ -202,6 +202,8 @@ describe("hubSections", () => {
       "/app/products",
       // #3480 (fatia 2): o catálogo de serviços, ao lado de Produtos. Só com o módulo instalado.
       "/app/servicos",
+      // MP1: compradores dos marketplaces pelo Bling, ao lado de Importações. Só admin.
+      "/app/integrations/bling",
       "/app/imports",
       "/app/settings/tenant/pipelines",
       "/app/proposals",

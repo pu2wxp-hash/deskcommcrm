@@ -91,7 +91,7 @@ export const TEXTOS_BLING = {
   "Salvar credenciais": { es: "Guardar credenciales", en: "Save credentials" },
   "Salve as credenciais do aplicativo antes de conectar.": { es: "Guarda las credenciales de la aplicación antes de conectar.", en: "Save the app credentials before connecting." },
   "Sem credenciais": { es: "Sin credenciales", en: "No credentials" },
-  "Sem documento": { es: "Sin documento", en: "No document" },
+  "Sem documento": { es: "Sin documento", en: "No tax ID" },
   "Shopee": { es: "Shopee", en: "Shopee" },
   "Situações que contam como compra": { es: "Estados que cuentan como compra", en: "Statuses that count as a purchase" },
   "Só quem administra a organização configura esta integração.": { es: "Solo quien administra la organización configura esta integración.", en: "Only organization administrators configure this integration." },
