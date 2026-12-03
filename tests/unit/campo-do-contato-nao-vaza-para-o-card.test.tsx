@@ -73,9 +73,12 @@ describe("o campo de contato não vaza para o card (issue #2791)", () => {
 
 describe("a fiação: cada tela pede o escopo certo (issue #2791)", () => {
   it("a ficha do contato filtra por `contato`", () => {
+    // MP1 (D7): a ficha lê a UNIÃO dos campos de CONTATO de todos os funis pela
+    // mesma rota da lista (`/api/v1/contacts/campos-de-contato`), que filtra o
+    // escopo no servidor com `camposPorEscopoDosFunis(..., "contato")`.
     const arquivo = fonte("app/app/contacts/[id]/_client.tsx");
-    expect(arquivo).toContain('camposPorEscopo(');
-    expect(arquivo).toContain('"contato"');
+    expect(arquivo).toContain("useCamposDeContatoDaOrg(");
+    expect(fonte("hooks/contacts/useCamposDeContatoDaOrg.ts")).toContain("/api/v1/contacts/campos-de-contato");
   });
 
   it("o card do quadro, o calendário e o resumo da inbox filtram por `negocio`", () => {

@@ -62,7 +62,7 @@ export const dynamic = "force-dynamic";
 // `stage_changed_at` (reserva: `created_at`) = os dias na etapa da barra de etapas do painel.
 const LEAD_COLS =
   "id, title, status, value_cents, recurring_value_cents, recurring_period, recurring_months, currency, updated_at, stage_changed_at, created_at, pipeline_id, stage_id, custom_fields, tags, crm_pipelines!inner(name, settings, is_archived, etapas:crm_stages!crm_stages_pipeline_id_fkey(id, name, position, is_won, is_lost, is_archived)), crm_stages!crm_leads_stage_id_fkey(name)";
-const ORDER_COLS = "id, external_id, status, total_cents, currency, created_at";
+const ORDER_COLS = "id, external_id, status, total_cents, currency, created_at, ordered_at";
 /** Acompanha o que a timeline mostra — `reason` e `actor_kind` inclusive. */
 /**
  * `performed_by_user_id` entra porque a timeline dizia "Você/time" para TODA
@@ -237,7 +237,9 @@ async function responderCrmSummary(
       .from("orders")
       .select(ORDER_COLS)
       .eq("contact_id", contactId).eq("organization_id", organizationId)
-      .order("created_at", { ascending: false })
+      // A data do PEDIDO, não a da linha (MP1): a importação do Bling grava
+      // pedidos antigos agora, e `created_at` os poria todos no topo.
+      .order("ordered_at", { ascending: false })
       .limit(3),
     supabase
       .from("crm_lead_activities")

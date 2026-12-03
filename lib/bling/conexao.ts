@@ -213,18 +213,44 @@ export async function concluirConexao(
   return { empresaId: empresa.id, empresaNome: empresa.nome, trocouDeConta: emTroca && c.bling_empresa_id !== empresa.id };
 }
 
+/**
+ * O que a revogação precisa, lido e decifrado AGORA: credenciais e os dois
+ * tokens. A exclusão da organização lê isto ANTES da cascata apagar a linha
+ * e revoga depois do commit (`lib/tenants/exclusao.ts`). Nulo quando não há
+ * conexão com token.
+ */
+export interface TokensParaRevogar {
+  cred: { clientId: string; segredo: string } | null;
+  acesso: string | null;
+  renovacao: string | null;
+}
+
+export async function inventarioDeTokens(db: SupabaseClient, orgId: string): Promise<TokensParaRevogar | null> {
+  const c = await lerConexao(db, orgId);
+  if (!c || (!c.access_token_cifrado && !c.refresh_token_cifrado)) return null;
+  return {
+    cred: await credenciaisDa(db, c),
+    acesso: await decifrar(db, c.access_token_cifrado),
+    renovacao: await decifrar(db, c.refresh_token_cifrado),
+  };
+}
+
+/** Revoga o que o inventário leu. Devolve se o Bling aceitou os dois. Nunca `revoke_action`. */
+export async function revogarInventario(
+  deps: Pick<DepsDoBling, "fetch" | "enderecos">,
+  inv: TokensParaRevogar,
+): Promise<boolean> {
+  if (!inv.cred) return false;
+  let ok = true;
+  if (inv.acesso) ok = (await revogarToken(deps, inv.cred, inv.acesso, "access_token")) && ok;
+  if (inv.renovacao) ok = (await revogarToken(deps, inv.cred, inv.renovacao, "refresh_token")) && ok;
+  return ok;
+}
+
 /** Revoga os dois tokens desta conexão, sem `revoke_action`. Devolve se o Bling aceitou os dois. */
 export async function revogarDaConexao(deps: DepsDoBling, orgId: string): Promise<boolean> {
-  const c = await lerConexao(deps.db, orgId);
-  if (!c) return true;
-  const cred = await credenciaisDa(deps.db, c);
-  if (!cred) return false;
-  let ok = true;
-  const acesso = await decifrar(deps.db, c.access_token_cifrado);
-  const renovacao = await decifrar(deps.db, c.refresh_token_cifrado);
-  if (acesso) ok = (await revogarToken(deps, cred, acesso, "access_token")) && ok;
-  if (renovacao) ok = (await revogarToken(deps, cred, renovacao, "refresh_token")) && ok;
-  return ok;
+  const inv = await inventarioDeTokens(deps.db, orgId);
+  return inv ? revogarInventario(deps, inv) : true;
 }
 
 const SEM_TOKENS = {
