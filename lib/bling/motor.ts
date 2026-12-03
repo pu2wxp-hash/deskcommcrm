@@ -40,7 +40,7 @@ import {
 import { faseIncremental, incrementalVencido } from "./incremental";
 import { faseLendo } from "./leitura";
 import { processarFilaDoFunil } from "./levar-ao-funil";
-import { type DepsDaMaterializacao, faseMaterializando } from "./materializar";
+import { criarEmpresasQueFaltam, type DepsDaMaterializacao, faseMaterializando } from "./materializar";
 import { cifraDisponivel, ErroDaCifra } from "./pedidos";
 import { faseRecalculo } from "./recalculo";
 import { faseSumidos, sumidosVencidos } from "./sumidos";
@@ -88,7 +88,15 @@ export function escolherFase(e: EstadoDoBling, agora: Date, deps: DepsDoMotor): 
       return { nome: "materializando", rodar: (ctx) => faseMaterializando(ctx, deps.materializacao) };
     case "completando":
     case "em_dia":
-      if (recalculoVencido(e, agora)) return { nome: "recalculo", rodar: faseRecalculo };
+      if (recalculoVencido(e, agora))
+        return {
+          nome: "recalculo",
+          // Módulo de empresas ligado depois da importação (D4, 241): o recálculo cria as empresas dos PJ.
+          rodar: async (ctx) => {
+            await criarEmpresasQueFaltam(ctx, deps.materializacao);
+            return faseRecalculo(ctx);
+          },
+        };
       if (incrementalVencido(ctxVencido)) return { nome: "incremental", rodar: (ctx) => faseIncremental(ctx, deps.materializacao) };
       if (sumidosVencidos(ctxVencido)) return { nome: "sumidos", rodar: faseSumidos };
       if (e.fase === "completando") return { nome: "completando", rodar: faseCompletando };

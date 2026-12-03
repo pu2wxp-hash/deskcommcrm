@@ -254,6 +254,8 @@ export class BlingSimulado {
   }
 
   private api(caminho: string, q: URLSearchParams, empresa: string): Response {
+    // A conta do token responde por si; os DADOS montados são só da conta principal.
+    if (caminho === "/empresas/me/dados-basicos") return json({ data: { id: empresa, nome: `Loja ${empresa}`, cnpj: "", email: "" } });
     if (empresa !== this.empresaId) return json({ data: [] });
     const pagina = Number(q.get("pagina") ?? "1");
     const limite = Number(q.get("limite") ?? "100");

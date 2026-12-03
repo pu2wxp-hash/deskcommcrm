@@ -481,6 +481,12 @@ export async function faseRecalculo(ctx: ContextoDaFase): Promise<boolean> {
     c = { ...c, depoisDe: ids[ids.length - 1]! };
     await gravarCursor(ctx, "recalculo", c);
   }
-  await gravarComGeracao(ctx, { ultimo_recalculo_dia: ctx.hoje, recalcular_tudo: false });
+  // O cursor sai junto: com ele no estado, `recalculoVencido` acharia o recálculo
+  // "em curso" o dia inteiro e o incremental e os sumidos nunca rodariam.
+  await gravarComGeracao(ctx, {
+    ultimo_recalculo_dia: ctx.hoje,
+    recalcular_tudo: false,
+    cursores: { ...(ctx.estado.cursores ?? {}), recalculo: null },
+  });
   return true;
 }

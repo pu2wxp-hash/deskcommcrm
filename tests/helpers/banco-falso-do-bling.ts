@@ -11,7 +11,7 @@
  *
  * Método que o dublê não conhece LANÇA, com o nome dele.
  */
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 
 type Linha = Record<string, unknown>;
 type Cond = (l: Linha) => boolean;
@@ -30,6 +30,34 @@ const UNICOS: Record<string, string[][]> = {
   contacts: [["organization_id", "phone_number"], ["organization_id", "cpf_hash"], ["organization_id", "email"]],
   contact_phones: [["organization_id", "phone_number"]],
   companies: [["organization_id", "normalized_cnpj"]],
+};
+
+/** Os `default` das colunas (os do baseline) que as fases leem sem gravar. */
+const PADROES: Record<string, () => Linha> = {
+  bling_conexoes: () => ({ estado: "sem_credenciais" }),
+  bling_estado: () => ({
+    geracao: 0,
+    mapa_lojas: {},
+    situacoes_marcadas: {},
+    familias: {},
+    faixas: { ticket_baixo: 150, ticket_alto: 400 },
+    teto_diario: 50000,
+    cursores: {},
+    cache: {},
+    uso_chamadas: 0,
+    dias_no_teto: 0,
+    falhas_seguidas: 0,
+    recalcular_tudo: false,
+  }),
+  bling_compradores: () => ({ dados: {}, ignorado: false, ignorado_para_sempre: false, congelado: false, agregados: {} }),
+  bling_pedidos: () => ({ total: 0, loja_id: 0, excluido: false, visto_em: new Date().toISOString() }),
+  bling_envios_ao_funil: () => ({ filtro: {}, selecionados: [], cursor: 0, criados: 0, pulados: {}, estado: "na_fila" }),
+  bling_execucoes: () => ({ chamadas: 0, contagens: {}, efeito: false }),
+  crm_pipelines: () => ({ is_archived: false, is_default: false, settings: {} }),
+  crm_stages: () => ({ is_archived: false, is_won: false, is_lost: false }),
+  contacts: () => ({ is_anonymized: false, is_merged_into: null, tags: [], custom_fields: {}, last_activity_at: null }),
+  crm_leads: () => ({ is_archived: false, custom_fields: {}, tags: [] }),
+  orders: () => ({ is_anonymized: false }),
 };
 
 /** Tabelas sem `id` uuid gerado. */
@@ -100,7 +128,7 @@ export class BancoFalsoDoBling {
   }
 
   inserir(nome: string, linha: Linha): Linha {
-    const nova = { ...linha };
+    const nova = { ...(PADROES[nome]?.() ?? {}), ...linha };
     if (!SEM_ID.has(nome) && nova.id === undefined) nova.id = randomUUID();
     if (nova.created_at === undefined) nova.created_at = new Date().toISOString();
     this.tabela(nome).push(nova);
@@ -332,6 +360,9 @@ class Consulta implements PromiseLike<Resultado> {
   }
 }
 
+/** A marca do documento: HMAC com o sal da organização (nunca o hash cru, como no SQL). */
+const marcaDoDoc = (docHash: string) => createHmac("sha256", "sal-do-banco-falso").update(docHash).digest("hex");
+
 // ── Imitações das funções do banco (mesma regra do SQL) ──────────────────
 
 const cifra = (s: string) => `\\x${Buffer.from(`ENC:${s}`).toString("hex")}`;
@@ -352,7 +383,7 @@ const FUNCOES_PADRAO: Record<string, FuncaoRpc> = {
   },
   fn_titular_apagado_a_pedido: () => false,
   fn_bling_documento_marcado: (a, b) =>
-    b.linhas("bling_marcas", (m) => m.organization_id === a.p_org && m.marca_doc === `hmac:${String(a.p_doc_hash)}`).length > 0,
+    b.linhas("bling_marcas", (m) => m.organization_id === a.p_org && m.marca_doc === marcaDoDoc(String(a.p_doc_hash))).length > 0,
   fn_bling_reservar_token: (a, b) => {
     const l = b.tabela("bling_instalacao")[0] as Linha;
     const agora = Date.now();
@@ -393,7 +424,7 @@ const GATILHOS: Record<string, (antes: Linha, depois: Linha, b: BancoFalsoDoBlin
     if (antes.is_anonymized || !depois.is_anonymized) return;
     for (const comp of b.linhas("bling_compradores", (l) => l.contact_id === depois.id && l.organization_id === depois.organization_id)) {
       if (comp.doc_tipo === "cpf" || comp.doc_tipo === "cnpj") {
-        b.inserir("bling_marcas", { organization_id: depois.organization_id, sal: "sal", marca_doc: `hmac:${String(comp.doc_hash)}` });
+        b.inserir("bling_marcas", { organization_id: depois.organization_id, sal: "sal", marca_doc: marcaDoDoc(String(comp.doc_hash)) });
       }
       const contatos = b.linhas("bling_comprador_contatos", (cc) => cc.comprador_id === comp.id).map((cc) => cc.bling_contato_id);
       const pedidos = b.tabela("bling_pedidos");
