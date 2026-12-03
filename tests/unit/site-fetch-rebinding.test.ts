@@ -7,11 +7,12 @@
  * a terceira resposta é recusada e nenhuma conexão é aberta. Sem rede: o
  * `lookup` do Node é substituído.
  */
+import type * as DnsPromises from "node:dns/promises";
 import { describe, expect, it, vi } from "vitest";
 
 const respostas: string[] = [];
 vi.mock("node:dns/promises", async (original) => {
-  const real = await original<typeof import("node:dns/promises")>();
+  const real = await original<typeof DnsPromises>();
   const lookup = vi.fn(async () => {
     const proximo = respostas.shift() ?? "127.0.0.1";
     return [{ address: proximo, family: 4 }];

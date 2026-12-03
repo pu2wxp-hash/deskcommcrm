@@ -26,6 +26,7 @@ import { isIP } from "node:net";
 import * as http from "node:http";
 import * as https from "node:https";
 import { Readable } from "node:stream";
+import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import * as zlib from "node:zlib";
 
 import {
@@ -252,7 +253,7 @@ async function lerLimitado(res: Response): Promise<string> {
       await res.body.cancel().catch(() => undefined);
       return "";
     }
-    const entrada = Readable.fromWeb(res.body as unknown as import("node:stream/web").ReadableStream<Uint8Array>);
+    const entrada = Readable.fromWeb(res.body as unknown as WebReadableStream<Uint8Array>);
     entrada.on("error", () => descompressor.destroy());
     descompressor.on("error", () => undefined);
     fluxo = entrada.pipe(descompressor);
