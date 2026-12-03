@@ -120,7 +120,14 @@ export async function POST(req: NextRequest): Promise<Response> {
         const r = await liberarComprador(db, orgId, a.comprador_id);
         if (r === "nao_encontrado") return fail("not_found", "Comprador ignorado não encontrado.", 404, { requestId });
         if (r === "para_sempre") return fail("conflict", "Este comprador foi anonimizado e não volta.", 409, { requestId });
-        void audit({ action: "bling.buyer_released", organizationId: orgId, actorUserId: userId, requestId, resourceType: "bling_comprador", resourceId: a.comprador_id });
+        void audit({
+          action: "bling.buyer_released",
+          organizationId: orgId,
+          actorUserId: userId,
+          requestId,
+          resourceType: "bling_comprador",
+          resourceId: a.comprador_id,
+        });
         return ok({ liberado: true }, { requestId });
       }
       case "levar_ao_funil": {

@@ -357,6 +357,13 @@ export async function faseMaterializando(ctx: ContextoDaFase, deps: DepsDaMateri
   return true;
 }
 
+/**
+ * O VALOR "cnpj" de `doc_tipo`. Constante e não literal: `bling_compradores` tem
+ * também uma COLUNA `cnpj`, e o gate `postgrest-nao-compara-coluna-com-coluna`
+ * lê `.eq("doc_tipo", "cnpj")` como comparação entre duas colunas.
+ */
+const DOC_CNPJ = "cnpj";
+
 /** Módulo de empresas ligado depois (D4, 241): o recálculo cria as empresas dos PJ. */
 export async function criarEmpresasQueFaltam(ctx: ContextoDaFase, deps: DepsDaMaterializacao): Promise<void> {
   if (!(await deps.empresasLigadas(ctx.orgId))) return;
@@ -365,7 +372,7 @@ export async function criarEmpresasQueFaltam(ctx: ContextoDaFase, deps: DepsDaMa
     .select(COLUNAS_DO_COMPRADOR)
     .eq("organization_id", ctx.orgId)
     .eq("ignorado", false)
-    .eq("doc_tipo", "cnpj")
+    .eq("doc_tipo", DOC_CNPJ)
     .is("company_id", null)
     .not("contact_id", "is", null)
     .limit(200);

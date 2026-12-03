@@ -377,6 +377,22 @@ describe("MP1 · 241 — módulo de empresas", () => {
     const linha = JSON.stringify(c.banco.linhas("api_audit_log"));
     expect(linha).not.toContain(CNPJ_LOJA);
   });
+
+  it("229: o PJ acha o contato principal da empresa por company_people, sem ficha nova", async () => {
+    const c = await cenarioBase();
+    c.empresasLigadas = true;
+    const EMPRESA = "00000000-0000-4000-8000-00000000c0c0";
+    const PESSOA = "00000000-0000-4000-8000-00000000beef";
+    c.banco.inserir("companies", { id: EMPRESA, organization_id: ORG, cnpj: CNPJ_LOJA, normalized_cnpj: CNPJ_LOJA, legal_name: "Loja Exemplo Ltda" });
+    c.banco.inserir("contacts", { organization_id: ORG, name: "Pedro Dono", person_id: PESSOA, created_at: new Date(Date.now() - 86_400_000).toISOString() });
+    c.banco.inserir("company_people", { organization_id: ORG, company_id: EMPRESA, person_id: PESSOA, is_primary: true });
+    c.sim.contato({ id: 6, nome: "Loja Exemplo Ltda", tipo: "J", numeroDocumento: CNPJ_LOJA });
+    c.sim.pedido({ id: 15, data: diasAtras(3), total: 500, contatoId: 6, situacaoId: 9, lojaId: LOJA_ML });
+    await importado(c);
+    expect(porNome(c, "Loja Exemplo Ltda"), "criou ficha nova em vez de usar o contato principal").toBeUndefined();
+    expect(tags(porNome(c, "Pedro Dono"))).toEqual(expect.arrayContaining(["mkt", "mkt:pj", "mkt:ml"]));
+    expect(c.banco.linhas("companies")).toHaveLength(1);
+  });
 });
 
 /** Um comprador com `n` pedidos no ML, um por dia, dos últimos `n` dias (até 89). */
