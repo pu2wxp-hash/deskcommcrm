@@ -1318,6 +1318,14 @@ export const AUDIT_ACTIONS = [
   "companies.updated",
   "companies.deleted",
   "companies.enriched",
+  // Enriquecimento das empresas (MP1, D11/D12). Metadata só leva ids, estados e
+  // contagens — nunca o telefone, o e-mail ou a chave do Google.
+  /** Cron: o Maps gravou em empresas da organização (uma linha por rodada com efeito). */
+  "companies.enriched_maps",
+  /** Cron: a leitura do site trouxe e-mail, telefone ou contato novo. */
+  "companies.enriched_site_email",
+  /** O interruptor ou os tetos do enriquecimento mudaram (Empresas › Enriquecimento). */
+  "companies.enrichment_toggled",
   "people.created",
   "people.deleted",
   "people.updated",

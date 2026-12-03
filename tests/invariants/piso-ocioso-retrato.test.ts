@@ -47,6 +47,7 @@ const FILAS: RecursoDoCron[] = [
   "lembrete_de_tarefa",
   "lembrete_de_agenda",
   "roteamento",
+  "enriquecimento",
 ];
 
 async function leitura(recurso: RecursoDoCron): Promise<boolean> {
@@ -237,5 +238,56 @@ describe("retrato do piso ocioso contra o baseline", () => {
       await pool.query("delete from mcp_oauth_pedidos where id = $1", [id]);
     }
     expect(await leitura("mcp_a_revogar")).toBe(false);
+  });
+  it("enriquecimento: CNPJ na fila da Receita acorda só com o módulo ligado; Maps e site só com o interruptor", async () => {
+    const org = randomUUID();
+    const pendente = randomUUID();
+    const mei = randomUUID();
+    const comSite = randomUUID();
+    const modulo = async (valor: string | null) => {
+      await pool.query("delete from platform_config where chave = 'MODULO_CRM_B2B'");
+      if (valor) await pool.query("insert into platform_config (chave, valor) values ('MODULO_CRM_B2B', $1)", [valor]);
+    };
+    await semFk(
+      `insert into companies (id, organization_id, legal_name, normalized_cnpj, enrichment_status)
+       values ($1, $2, 'PADARIA LTDA', '11222333000181', 'pending')`,
+      [pendente, org],
+    );
+    try {
+      await modulo(null);
+      expect(await leitura("enriquecimento")).toBe(false);
+      await modulo("ligado");
+      expect(await leitura("enriquecimento")).toBe(true);
+      // reagendada para depois: a fila espera, o portão também
+      await pool.query("update companies set enrichment_retry_at = now() + interval '1 hour' where id = $1", [pendente]);
+      expect(await leitura("enriquecimento")).toBe(false);
+
+      // Maps/site: empresa concluída, MEI, interruptor ligado → nada a fazer (MEI só tem a Receita)
+      await semFk(
+        `insert into companies (id, organization_id, legal_name, enrichment_status, brasilapi_raw, website)
+         values ($1, $2, 'FULANO 12345678900', 'completed', '{"opcao_pelo_mei": true}', 'https://fulano.test')`,
+        [mei, org],
+      );
+      await semFk(`insert into enriquecimento_config (organization_id, ligado) values ($1, true)`, [org]);
+      expect(await leitura("enriquecimento")).toBe(false);
+
+      // empresa concluída com site, não MEI: interruptor ligado acorda; desligado, não
+      await semFk(
+        `insert into companies (id, organization_id, legal_name, enrichment_status, brasilapi_raw, website, maps_estado, maps_consultado_em)
+         values ($1, $2, 'PADARIA DOIS LTDA', 'completed', '{"codigo_natureza_juridica": "2062"}', 'https://padaria.test', 'ok', now())`,
+        [comSite, org],
+      );
+      expect(await leitura("enriquecimento")).toBe(true);
+      await pool.query("update enriquecimento_config set ligado = false where organization_id = $1", [org]);
+      expect(await leitura("enriquecimento")).toBe(false);
+      // lido há pouco: com o interruptor de volta, o site não acorda o portão
+      await pool.query("update enriquecimento_config set ligado = true where organization_id = $1", [org]);
+      await pool.query("update companies set site_consultado_em = now() where id = $1", [comSite]);
+      expect(await leitura("enriquecimento")).toBe(false);
+    } finally {
+      await pool.query("delete from companies where id = any($1)", [[pendente, mei, comSite]]);
+      await pool.query("delete from enriquecimento_config where organization_id = $1", [org]);
+      await modulo(null);
+    }
   });
 });

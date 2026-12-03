@@ -94,6 +94,7 @@ export const RECURSOS_DO_CRON = [
   "catalogo_do_feed",
   "cadencias",
   "bling",
+  "enriquecimento",
 ] as const;
 export type RecursoDoCron = (typeof RECURSOS_DO_CRON)[number];
 
@@ -358,7 +359,33 @@ select
     select 1 from bling_conexoes where estado in ('conectada', 'precisa_reconectar')
   ) or exists (
     select 1 from bling_envios_ao_funil where estado = 'na_fila'
-  ) as bling
+  ) as bling,
+  exists (
+    select 1 from platform_config where chave = 'MODULO_CRM_B2B' and valor = 'ligado'
+  ) and (
+    exists (
+      select 1 from companies
+       where enrichment_status = 'pending' and normalized_cnpj is not null
+         and (enrichment_retry_at is null or enrichment_retry_at <= now())
+    ) or exists (
+      select 1 from companies
+       where enrichment_status = 'processing' and updated_at <= now() - interval '10 minutes'
+    ) or exists (
+      select 1 from enriquecimento_config ec
+        join companies c on c.organization_id = ec.organization_id
+       where ec.ligado
+         and coalesce(c.brasilapi_raw->>'opcao_pelo_mei', '') <> 'true'
+         and coalesce(c.brasilapi_raw->>'codigo_natureza_juridica', '') <> '2135'
+         and (
+           (c.enrichment_status = 'completed' and (
+              c.maps_estado is null
+              or (c.maps_estado = 'sem_correspondencia' and c.maps_consultado_em < now() - interval '180 days')
+              or (c.maps_estado = 'erro' and c.maps_consultado_em < now() - interval '1 day')))
+           or (coalesce(c.website, '') <> '' and c.enrichment_status not in ('pending', 'processing')
+               and (c.site_consultado_em is null or c.site_consultado_em < now() - interval '180 days'))
+         )
+    )
+  ) as enriquecimento
 `;
 
 type Retrato = { emUso: Record<RecursoDoCron, boolean>; ate: number };
