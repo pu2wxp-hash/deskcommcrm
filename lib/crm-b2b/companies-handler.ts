@@ -18,7 +18,7 @@ type SB = SupabaseClient;
 type LookupClient = { lookupCnpj(normalizedCnpj: string): Promise<BrasilApiResult> };
 
 const SELECT =
-  "id, organization_id, legal_name, trade_name, cnpj, normalized_cnpj, registration_status, legal_nature, company_size, share_capital, opened_at, main_cnae_code, main_cnae_description, secondary_cnaes, street, number, complement, district, city, state, zip_code, email, phone, enrichment_status, enriched_at, enrichment_error, created_by, created_at, updated_at";
+  "id, organization_id, legal_name, trade_name, cnpj, normalized_cnpj, registration_status, legal_nature, company_size, share_capital, opened_at, main_cnae_code, main_cnae_description, secondary_cnaes, street, number, complement, district, city, state, zip_code, email, phone, website, maps_url, place_id, maps_estado, maps_consultado_em, site_consultado_em, contatos_extras, enrichment_status, enriched_at, enrichment_error, enrichment_retry_at, created_by, created_at, updated_at";
 
 function err(
   ctx: HandlerCtx,
@@ -162,7 +162,12 @@ export async function createCompanyHandler(
     city: body.city || null,
     state: body.state || null,
     zip_code: body.zip_code || null,
+    // MP1, D11.1: a criação só marca `pending`; quem consulta a Receita é a fila
+    // (`lib/crm-b2b/enrich-fila.ts`, 1 consulta por segundo). `enrich: false`
+    // (só pela API; a tela nunca manda) deixa a empresa fora da fila: a nova
+    // tentativa fica para "nunca", e o "Enriquecer" manual continua valendo.
     enrichment_status: "pending" as const,
+    ...(body.enrich === false ? { enrichment_retry_at: "infinity" } : {}),
     created_by: actorUserId,
   };
 
@@ -181,14 +186,6 @@ export async function createCompanyHandler(
     resourceId: data.id,
     requestId: ctx.requestId,
   });
-
-  if (body.enrich !== false && normalized) {
-    void enrichCompanyFromBrasilApi(supabase, {
-      organizationId: ctx.organization_id,
-      companyId: data.id,
-      cnpj: normalized,
-    });
-  }
 
   return data;
 }

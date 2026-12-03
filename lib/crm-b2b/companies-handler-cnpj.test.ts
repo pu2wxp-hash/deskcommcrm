@@ -196,3 +196,20 @@ describe("cadastro de empresa aceita o CNPJ alfanumérico da Receita (#3495)", (
     expect(lookupCnpj).not.toHaveBeenCalled();
   });
 });
+
+describe("criar só marca pending (MP1, D11.1 — critério 245)", () => {
+  it("a criação não consulta a BrasilAPI: grava pending e deixa a consulta para a fila", async () => {
+    const { enrichCompanyFromBrasilApi } = await import("@/lib/crm-b2b/enrich");
+    const { banco, insercoes } = bancoDeCriacao();
+    await createCompanyHandler(banco, CTX, ATOR, { legal_name: "Empresa", cnpj: NUMERICO });
+    expect(insercoes[0]).toMatchObject({ enrichment_status: "pending", normalized_cnpj: NUMERICO });
+    expect(insercoes[0]).not.toHaveProperty("enrichment_retry_at");
+    expect(enrichCompanyFromBrasilApi).not.toHaveBeenCalled();
+  });
+
+  it("enrich: false (só pela API) deixa a empresa fora da fila", async () => {
+    const { banco, insercoes } = bancoDeCriacao();
+    await createCompanyHandler(banco, CTX, ATOR, { legal_name: "Empresa", cnpj: NUMERICO, enrich: false });
+    expect(insercoes[0]).toMatchObject({ enrichment_status: "pending", enrichment_retry_at: "infinity" });
+  });
+});
