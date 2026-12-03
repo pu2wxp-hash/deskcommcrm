@@ -6,10 +6,11 @@
 import { describe, expect, it } from "vitest";
 
 import { TEXTOS_DOS_AVISOS } from "@/lib/bling/avisos";
+import { concluirConexao, trocarDeConta } from "@/lib/bling/conexao";
 import { gravarConfig, liberarComprador } from "@/lib/bling/tela";
 import { sha256 } from "@/tests/helpers/banco-falso-do-bling";
 
-import { type Cenario, cpf, diasAtras, LOJA_ML, LOJA_PROPRIA, LOJA_SHOPEE, montarCenario, ORG } from "./_cenario";
+import { ADMIN, type Cenario, cpf, diasAtras, LOJA_ML, LOJA_PROPRIA, LOJA_SHOPEE, montarCenario, ORG } from "./_cenario";
 
 const CPF_ANA = cpf("123456789");
 const CPF_BIA = cpf("987654321");
@@ -351,5 +352,84 @@ describe("MP1 · 241 — módulo de empresas", () => {
     expect(c.banco.linhas("companies")).toHaveLength(1);
     const linha = JSON.stringify(c.banco.linhas("api_audit_log"));
     expect(linha).not.toContain(CNPJ_LOJA);
+  });
+});
+
+/** Um comprador com `n` pedidos no ML, um por dia, dos últimos `n` dias (até 89). */
+async function muitosPedidos(n: number, primeiroId = 1000): Promise<Cenario> {
+  const c = await montarCenario();
+  c.sim.contato({ id: 7, nome: "Eva Frequente", tipo: "F", numeroDocumento: cpf("777888999"), celular: "11944443333" });
+  for (let i = 0; i < n; i++) c.sim.pedido({ id: primeiroId + i, data: diasAtras(1 + (i % 89)), total: 10, contatoId: 7, situacaoId: 9, lojaId: LOJA_ML });
+  return c;
+}
+
+const hojeSP = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+/** Só os sumidos vencidos na próxima chamada. */
+function vencerSumidos(c: Cenario) {
+  Object.assign(c.estado(), { ultimos_sumidos_em: null, ultimo_incremental_em: new Date().toISOString(), ultimo_recalculo_dia: hojeSP(), recalcular_tudo: false });
+}
+
+describe("MP1 · 226 — trocar de conta e sumidos", () => {
+  it("os pedidos da conta antiga ficam congelados e nenhum vira sumido", async () => {
+    const c = await cenarioBase();
+    await importado(c);
+    await trocarDeConta(c.deps(), ORG);
+    await concluirConexao(c.deps(), { orgId: ORG, userId: ADMIN, code: c.sim.emitirCodigo("111222") });
+    // A organização já importou: a conta nova é lida e materializada sem novo ensaio.
+    expect(c.estado().fase).toBe("lendo");
+    await c.rodarAte((f) => f === "completando" || f === "em_dia");
+    vencerSumidos(c);
+    await c.rodar(3);
+    expect(c.banco.linhas("bling_pedidos", (l) => l.excluido === true)).toHaveLength(0);
+    expect(c.banco.linhas("bling_compradores", (l) => l.bling_empresa_id === "998877").every((l) => l.congelado === true)).toBe(true);
+    expect(c.banco.linhas("orders", (l) => String(l.external_id).startsWith("bling:998877:"))).toHaveLength(3);
+  });
+});
+
+describe("MP1 · 237 — carga: cursor e conferência de ids", () => {
+  it("a leitura cortada pelo teto do dia retoma do cursor, sem reler do começo", async () => {
+    const corrida = await muitosPedidos(250);
+    await corrida.rodarAte((f) => f === "aguardando_importar");
+    const semCorte = corrida.sim.chamadasDaApi().filter((ch) => ch.caminho === "/Api/v3/pedidos/vendas").length;
+
+    const c = await muitosPedidos(250);
+    c.estado().teto_diario = 12;
+    await c.rodar();
+    expect(c.estado().fase).toBe("lendo");
+    expect((c.estado().cursores as Record<string, unknown>).leitura).toBeTruthy();
+    c.estado().teto_diario = 50_000;
+    await c.rodarAte((f) => f === "aguardando_importar");
+    const comCorte = c.sim.chamadasDaApi().filter((ch) => ch.caminho === "/Api/v3/pedidos/vendas").length;
+    expect(comCorte).toBeLessThanOrEqual(semCorte + 1);
+    expect(c.banco.linhas("bling_pedidos")).toHaveLength(250);
+  });
+
+  it("um pedido excluído no meio da paginação não esconde o vizinho: a conferência de ids pega", async () => {
+    const c = await muitosPedidos(250);
+    let apagou = false;
+    c.sim.aoServirPagina = (pagina) => {
+      if (apagou || pagina !== 1) return;
+      apagou = true;
+      c.sim.pedidos.delete(1000);
+    };
+    await c.rodarAte((f) => f === "aguardando_importar");
+    const lidos = new Set(c.banco.linhas("bling_pedidos").map((l) => Number(l.id)));
+    for (const id of c.sim.pedidos.keys()) expect(lidos.has(id), `pedido ${id}`).toBe(true);
+  });
+});
+
+describe("MP1 · 238 — sumidos", () => {
+  it("abaixo de 2%: o 404 sai e o 200 é atualizado", async () => {
+    const c = await muitosPedidos(120);
+    await importado(c);
+    c.sim.pedidos.delete(1005);
+    c.sim.alterarPedido(1006, { data: diasAtras(120), total: 11 });
+    vencerSumidos(c);
+    await c.rodar(4);
+    const p = (id: number) => c.banco.linhas("bling_pedidos", (l) => Number(l.id) === id)[0]!;
+    expect(p(1005).excluido).toBe(true);
+    expect(p(1006)).toMatchObject({ excluido: false, data: diasAtras(120) });
+    // O excluído no Bling fica em `orders` como cancelado e deixa de contar.
+    expect(c.banco.linhas("orders", (l) => l.external_id === "bling:998877:1005")[0]!.status).toBe("cancelled");
   });
 });
