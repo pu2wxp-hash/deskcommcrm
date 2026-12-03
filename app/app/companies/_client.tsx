@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Buildings, CheckCircle, MagnifyingGlass, Plus } from "@/lib/ui/icons";
 import { FormPessoaComContato } from "@/components/crm-b2b/FormPessoaComContato";
+import { PainelDoEnriquecimento } from "@/components/crm-b2b/PainelDoEnriquecimento";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -198,7 +199,7 @@ export function CompaniesListClient() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight">{t("Empresas")}</h1>
           <p className="text-sm text-muted-foreground">
-            {t("Cadastro B2B com CNPJ e enriquecimento via BrasilAPI.")}
+            {t("Cadastro B2B com CNPJ, enriquecido pela Receita Federal e, se ligado, pelo Google Maps e pelo site da empresa.")}
           </p>
         </div>
         <Button onClick={() => setCreateOpen(true)}>
@@ -206,6 +207,8 @@ export function CompaniesListClient() {
           {t("Nova empresa")}
         </Button>
       </div>
+
+      <PainelDoEnriquecimento />
 
       <div className="relative max-w-sm">
         <MagnifyingGlass className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
