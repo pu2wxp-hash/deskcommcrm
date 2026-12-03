@@ -1026,6 +1026,14 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "tela de consentimento do OAuth do Google: é para lá que o usuário é REDIRECIONADO para autorizar a agenda. Endereço do fornecedor por definição.",
   },
+  "api.bling.com.br": {
+    categoria: "FORNECEDOR",
+    motivo: "API v3 do Bling (`lib/bling/constantes.ts`): leitura de pedidos, contatos e produtos, troca e revogação de token (MP1). Só GET, e POST no `/oauth/*`.",
+  },
+  "bling.com.br": {
+    categoria: "FORNECEDOR",
+    motivo: "base de autorização do OAuth do Bling — para onde quem administra é mandado autorizar o aplicativo. Sem ela, a integração não conecta.",
+  },
   "api.tiendanube.com": {
     categoria: "FORNECEDOR",
     motivo: "endpoint da API da Nuvemshop/Tiendanube (ordens e catálogo do e-commerce do cliente).",

@@ -451,6 +451,17 @@ export const NAV_CATALOG = [
     modulo: "catalogo_servicos",
   },
   {
+    // MP1: compradores dos marketplaces lidos do Bling. No hub do CRM, ao lado de
+    // Importações, porque é de onde vêm as fichas; só admin (as rotas exigem).
+    href: "/app/integrations/bling",
+    label: "Bling",
+    description: "Traga os compradores do Mercado Livre, da Shopee, da Amazon e da Magalu pelo Bling.",
+    icon: "Storefront",
+    group: "crm",
+    section: "Preparar a venda",
+    minRole: "admin",
+  },
+  {
     href: "/app/imports",
     label: "Importações",
     description: "Lotes CSV/XLSX de empresas, pessoas e telefones.",
