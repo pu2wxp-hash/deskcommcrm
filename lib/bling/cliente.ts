@@ -394,6 +394,11 @@ export class ClienteDoBling {
     this.aleatorio = deps.aleatorio ?? Math.random;
   }
 
+  /** A execução ainda está dentro do orçamento (sem contar o Bling)? */
+  noPrazo(): boolean {
+    return this.agora().getTime() < this.opcoes.prazo.getTime();
+  }
+
   /** Ainda dá para chamar o Bling nesta execução? */
   podeChamar(): boolean {
     if (this.agora().getTime() >= this.opcoes.prazo.getTime()) return false;

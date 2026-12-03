@@ -273,7 +273,18 @@ export type ActivityType =
    * própria fila é a memória dela, com trecho e decisão por proposta.
    */
   | "document_attached"
+  /**
+   * COMPRA NOVA NO MARKETPLACE (MP1 D3) — um pedido do comprador, lido do
+   * Bling, passou a contar pela 1ª vez e o contato tem negócio no funil
+   * MktPlaces. Uma linha por pedido (deduplicada por `metadata.bling_pedido_id`),
+   * gravada por `lib/bling/recalculo.ts`. Não move o negócio nem mexe em
+   * `last_activity_at`: é rastro, não atendimento.
+   */
+  | "bling_compra_nova"
   | "cold_call_result";
+
+/** O tipo da compra nova do Bling, para quem grava e quem filtra (MP1 D3). */
+export const TIPO_BLING_COMPRA_NOVA = "bling_compra_nova" satisfies ActivityType;
 
 export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   cold_call_result: "Ligação de cold call",
@@ -404,6 +415,7 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   // quem lê a timeline do negócio precisa saber é que um documento entrou; qual
   // campo e qual arquivo saem do payload (`field_key`/`file_name`).
   document_attached: "Documento anexado ao negócio",
+  bling_compra_nova: "Compra nova no marketplace",
 };
 
 /** Quando o tipo é legado/desconhecido, a linha ainda é honesta — sem jargão. */
