@@ -69,6 +69,11 @@ class ReadQuery {
     this.filters.push(`${field(key)}=${this.p(value)}`);
     return this;
   }
+  /** `.contains(coluna, json)` do PostgREST em coluna jsonb: `@>` (o export busca `companies.contatos_extras`). */
+  contains(key: string, value: string) {
+    this.filters.push(`${field(key)} @> ${this.p(value)}::jsonb`);
+    return this;
+  }
   in(key: string, values: unknown[]) {
     this.filters.push(`${field(key)}=any(${this.p(values)})`);
     return this;

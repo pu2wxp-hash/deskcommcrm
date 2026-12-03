@@ -917,6 +917,67 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "endpoint da Geocoding API do Google (`lib/mapas/geocodificacao.ts`), chamado com a chave da PRÓPRIA organização para transformar as coordenadas do pino em rua e cidade aproximadas. É o destino do request: trocar pelo domínio do revendedor faria a chamada não chegar a lugar nenhum. Sem chave cadastrada, o código não fala com ele.",
   },
+  // ── enriquecimento das empresas (MP1, D11): o Places (New) e os provedores de e-mail ──
+  "places.googleapis.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "endpoint da Places API (New) do Google (`lib/mapas/places.ts`): Text Search Pro e Place Details Enterprise do enriquecimento das empresas, com a chave de mapas da PRÓPRIA organização, só com o interruptor dela ligado. É o destino do request; trocar pelo domínio do revendedor faria a busca não chegar a lugar nenhum.",
+  },
+  "bol.com.br": {
+    categoria: "RECONHECIMENTO",
+    motivo:
+      "provedor de e-mail comum comparado em `PROVEDORES_COMUNS` (`lib/crm-b2b/enrich-site-contatos.ts`): um e-mail desse domínio achado num `mailto:` do site da empresa é aceito como contato dela. Nunca chamado, nunca exibido.",
+  },
+  "gmail.com": {
+    categoria: "RECONHECIMENTO",
+    motivo:
+      "provedor de e-mail comum comparado em `PROVEDORES_COMUNS` (`lib/crm-b2b/enrich-site-contatos.ts`): um e-mail desse domínio achado num `mailto:` do site da empresa é aceito como contato dela. Nunca chamado, nunca exibido.",
+  },
+  "hotmail.com": {
+    categoria: "RECONHECIMENTO",
+    motivo:
+      "provedor de e-mail comum comparado em `PROVEDORES_COMUNS` (`lib/crm-b2b/enrich-site-contatos.ts`): um e-mail desse domínio achado num `mailto:` do site da empresa é aceito como contato dela. Nunca chamado, nunca exibido.",
+  },
+  "hotmail.com.br": {
+    categoria: "RECONHECIMENTO",
+    motivo:
+      "provedor de e-mail comum comparado em `PROVEDORES_COMUNS` (`lib/crm-b2b/enrich-site-contatos.ts`): um e-mail desse domínio achado num `mailto:` do site da empresa é aceito como contato dela. Nunca chamado, nunca exibido.",
+  },
+  "live.com": {
+    categoria: "RECONHECIMENTO",
+    motivo:
+      "provedor de e-mail comum comparado em `PROVEDORES_COMUNS` (`lib/crm-b2b/enrich-site-contatos.ts`): um e-mail desse domínio achado num `mailto:` do site da empresa é aceito como contato dela. Nunca chamado, nunca exibido.",
+  },
+  "outlook.com": {
+    categoria: "RECONHECIMENTO",
+    motivo:
+      "provedor de e-mail comum comparado em `PROVEDORES_COMUNS` (`lib/crm-b2b/enrich-site-contatos.ts`): um e-mail desse domínio achado num `mailto:` do site da empresa é aceito como contato dela. Nunca chamado, nunca exibido.",
+  },
+  "outlook.com.br": {
+    categoria: "RECONHECIMENTO",
+    motivo:
+      "provedor de e-mail comum comparado em `PROVEDORES_COMUNS` (`lib/crm-b2b/enrich-site-contatos.ts`): um e-mail desse domínio achado num `mailto:` do site da empresa é aceito como contato dela. Nunca chamado, nunca exibido.",
+  },
+  "terra.com.br": {
+    categoria: "RECONHECIMENTO",
+    motivo:
+      "provedor de e-mail comum comparado em `PROVEDORES_COMUNS` (`lib/crm-b2b/enrich-site-contatos.ts`): um e-mail desse domínio achado num `mailto:` do site da empresa é aceito como contato dela. Nunca chamado, nunca exibido.",
+  },
+  "uol.com.br": {
+    categoria: "RECONHECIMENTO",
+    motivo:
+      "provedor de e-mail comum comparado em `PROVEDORES_COMUNS` (`lib/crm-b2b/enrich-site-contatos.ts`): um e-mail desse domínio achado num `mailto:` do site da empresa é aceito como contato dela. Nunca chamado, nunca exibido.",
+  },
+  "yahoo.com": {
+    categoria: "RECONHECIMENTO",
+    motivo:
+      "provedor de e-mail comum comparado em `PROVEDORES_COMUNS` (`lib/crm-b2b/enrich-site-contatos.ts`): um e-mail desse domínio achado num `mailto:` do site da empresa é aceito como contato dela. Nunca chamado, nunca exibido.",
+  },
+  "yahoo.com.br": {
+    categoria: "RECONHECIMENTO",
+    motivo:
+      "provedor de e-mail comum comparado em `PROVEDORES_COMUNS` (`lib/crm-b2b/enrich-site-contatos.ts`): um e-mail desse domínio achado num `mailto:` do site da empresa é aceito como contato dela. Nunca chamado, nunca exibido.",
+  },
   // ── prospecção (PR #963): destino de chamada do crawler ──
   "api.apify.com": {
     categoria: "FORNECEDOR",
@@ -1445,6 +1506,9 @@ describe("catraca de host de terceiro no código que embarca", () => {
       // Decisão escrita (spec 24, auditoria de site): agregador de bio-links,
       // marca agregador sem fetch — nunca chamado, nunca exibido.
       "beacons.ai",
+      // Decisão escrita (MP1, D11 — contatos do site): provedor de e-mail comum
+      // comparado em PROVEDORES_COMUNS; nunca chamado, nunca exibido.
+      "bol.com.br",
       // Decisão escrita (spec 24, auditoria de site): assinatura de construtor
       // (Canva) — nunca chamada, nunca exibida.
       "canva.site",
@@ -1478,10 +1542,19 @@ describe("catraca de host de terceiro no código que embarca", () => {
       // rede na 1ª mensagem; a tela e o prompt recebem o rótulo, nunca o host
       // como destino de chamada. Mesma classe dos três vizinhos desta lista.
       "fb.com",
+      // Decisão escrita (MP1, D11 — contatos do site): provedor de e-mail comum
+      // comparado em PROVEDORES_COMUNS; nunca chamado, nunca exibido.
+      "gmail.com",
       // Decisão escrita (spec 24, auditoria de site): substring `google.com/maps`
       // comparada no HTML para detectar endereço/mapa — nunca chamada por causa
       // desta regra, nunca exibida.
       "google.com",
+      // Decisão escrita (MP1, D11 — contatos do site): provedor de e-mail comum
+      // comparado em PROVEDORES_COMUNS; nunca chamado, nunca exibido.
+      "hotmail.com",
+      // Decisão escrita (MP1, D11 — contatos do site): provedor de e-mail comum
+      // comparado em PROVEDORES_COMUNS; nunca chamado, nunca exibido.
+      "hotmail.com.br",
       // Decisão escrita (spec 24, auditoria de site): marca agregador e conta
       // como link social no raio-X — nunca chamada, nunca exibida (a tela mostra
       // o rótulo traduzido).
@@ -1493,6 +1566,9 @@ describe("catraca de host de terceiro no código que embarca", () => {
       // reconhecida pelo host — nunca chamada, nunca exibida (a aba Links mostra
       // o rótulo traduzido).
       "linkedin.com",
+      // Decisão escrita (MP1, D11 — contatos do site): provedor de e-mail comum
+      // comparado em PROVEDORES_COMUNS; nunca chamado, nunca exibido.
+      "live.com",
       // Decisão escrita: amostra de FORMATO de valor na prévia de variável
       // (`lib/variaveis/previa.ts`) — a quem opera vê `loja.exemplo/previa/ana`
       // como exemplo do link que a variável entrega. O produto nunca faz
@@ -1516,6 +1592,12 @@ describe("catraca de host de terceiro no código que embarca", () => {
       // que o texto aponte. O produto não fala com o host — quem abre o link é a pessoa
       // — e o endereço é do Google, não nosso. Crescimento escrito, como a regra pede.
       "myaccount.google.com",
+      // Decisão escrita (MP1, D11 — contatos do site): provedor de e-mail comum
+      // comparado em PROVEDORES_COMUNS; nunca chamado, nunca exibido.
+      "outlook.com",
+      // Decisão escrita (MP1, D11 — contatos do site): provedor de e-mail comum
+      // comparado em PROVEDORES_COMUNS; nunca chamado, nunca exibido.
+      "outlook.com.br",
       "partners.tiendanube.com",
       "platform.deepseek.com",
       "platform.openai.com",
@@ -1535,10 +1617,16 @@ describe("catraca de host de terceiro no código que embarca", () => {
       // Decisão escrita (spec 24, auditoria de site): assinatura de HTML do
       // Wix no raio-X — nunca chamada, nunca exibida.
       "static.wixstatic.com",
+      // Decisão escrita (MP1, D11 — contatos do site): provedor de e-mail comum
+      // comparado em PROVEDORES_COMUNS; nunca chamado, nunca exibido.
+      "terra.com.br",
       // Ver a decisão escrita em `fb.com`: mesma classe, mesmo módulo, o rótulo
       // da rede na 1ª mensagem.
       "tiktok.com",
       "tusitio.com",
+      // Decisão escrita (MP1, D11 — contatos do site): provedor de e-mail comum
+      // comparado em PROVEDORES_COMUNS; nunca chamado, nunca exibido.
+      "uol.com.br",
       // Exemplo de link do WhatsApp gerado pela tela de Conversões (#924). Está
       // aqui, e não em FORNECEDOR, porque o produto NÃO fala com esse host: quem
       // abre o link é o visitante do site. Crescimento escrito, como a regra pede.
@@ -1551,6 +1639,12 @@ describe("catraca de host de terceiro no código que embarca", () => {
       // AUTORIDADE, porque não é painel, amostra nem plataforma: é o endereço
       // a que a lei manda o titular ir. País novo com lei revisada traz a sua.
       "www.cnpd.pt",
+      // Decisão escrita (MP1, D11 — contatos do site): provedor de e-mail comum
+      // comparado em PROVEDORES_COMUNS; nunca chamado, nunca exibido.
+      "yahoo.com",
+      // Decisão escrita (MP1, D11 — contatos do site): provedor de e-mail comum
+      // comparado em PROVEDORES_COMUNS; nunca chamado, nunca exibido.
+      "yahoo.com.br",
       // Ver a decisão escrita em `fb.com`: mesma classe, mesmo módulo, o rótulo
       // da rede na 1ª mensagem.
       "youtube.com",

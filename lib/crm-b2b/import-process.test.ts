@@ -118,8 +118,10 @@ describe("importação distingue CNPJ inválido de ausente (#3497)", () => {
       ["Mesma Empresa", "  ", "", ""],
     ]);
     expect(resultado.successful_rows).toBe(2);
-    const empresas = escritas.filter((e) => e.tabela === "companies");
+    // Sem CNPJ a empresa nunca entra na fila da Receita: nada a tirar dela.
+    const empresas = escritas.filter((e) => e.tabela === "companies" && e.operacao === "insert");
     expect(empresas).toHaveLength(1);
+    expect(escritas.filter((e) => e.tabela === "companies" && e.operacao === "update")).toEqual([]);
     expect(empresas[0]!.dados).not.toHaveProperty("cnpj");
   });
 
@@ -149,8 +151,13 @@ describe("importação distingue CNPJ inválido de ausente (#3497)", () => {
       ["Empresa", "11222333000181", "", ""],
     ]);
     expect(resultado.successful_rows).toBe(2);
-    const empresas = escritas.filter((e) => e.tabela === "companies");
+    // Sem "enriquecer" (MP1, D11.1), a empresa criada ganha uma segunda escrita
+    // que a tira da fila da Receita; a criação continua uma só.
+    const empresas = escritas.filter((e) => e.tabela === "companies" && e.operacao === "insert");
     expect(empresas).toHaveLength(1);
+    expect(escritas.filter((e) => e.tabela === "companies" && e.operacao === "update").map((e) => e.dados)).toEqual([
+      { enrichment_retry_at: "infinity" },
+    ]);
     expect(empresas[0]!.dados).toMatchObject({
       organization_id: "11111111-1111-4111-8111-111111111111",
       cnpj: "11222333000181",
@@ -169,8 +176,13 @@ describe("importação distingue CNPJ inválido de ausente (#3497)", () => {
       ["Empresa Alfa", "12.abc.345/01de-35", "", ""],
     ]);
     expect(resultado.successful_rows).toBe(1);
-    const empresas = escritas.filter((e) => e.tabela === "companies");
+    // Sem "enriquecer" (MP1, D11.1), a empresa criada ganha uma segunda escrita
+    // que a tira da fila da Receita; a criação continua uma só.
+    const empresas = escritas.filter((e) => e.tabela === "companies" && e.operacao === "insert");
     expect(empresas).toHaveLength(1);
+    expect(escritas.filter((e) => e.tabela === "companies" && e.operacao === "update").map((e) => e.dados)).toEqual([
+      { enrichment_retry_at: "infinity" },
+    ]);
     expect(empresas[0]!.dados).toMatchObject({
       cnpj: "12ABC34501DE35",
       normalized_cnpj: "12ABC34501DE35",

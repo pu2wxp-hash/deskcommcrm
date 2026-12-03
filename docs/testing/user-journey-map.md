@@ -4870,6 +4870,23 @@ SIMULADO em `127.0.0.1:3989` (nenhuma credencial real); evidência em `evidence/
 | J78.5 | A ficha mostra as marcações, "Total gasto (Bling)" em R$ e "Pedidos dos marketplaces (Bling)" | **PASS** — local, 03/12/2026, banco fresco do baseline + `next start` (`compradores-dos-marketplaces.spec.ts`, 44,8 s). Evidência: `evidence/mp1/05-ficha-do-comprador.png`, `evidence/mp1/05b-campos-do-bling-em-reais.png` |
 | J78.6 | "Levar ao funil" vindo da lista: formulário preenchido, prévia "Entram: 2", Confirmar, cron → 2 cards em Selecionado no quadro MktPlaces; nenhuma escrita no Bling | **PASS** — local, 03/12/2026, banco fresco do baseline + `next start` (`compradores-dos-marketplaces.spec.ts`, 44,8 s). Evidência: `evidence/mp1/06-previa-do-funil.png`, `evidence/mp1/07-quadro-mktplaces.png` |
 
+## J79 — Empresas › Enriquecimento e os contatos encontrados (MP1, critério 249) `[P1]`
+
+O admin abre Empresas, vê a seção "Enriquecimento" (interruptor desligado por padrão, chave de
+mapas só pelo estado, tetos, uso do mês, filas e o erro do Google dito como o que fazer), liga o
+Maps e o site e ajusta um teto; na ficha da empresa vê o site, o link do mapa com a atribuição
+"Google Maps", o contato ligado por `company_id` e "Outros contatos encontrados", e copia itens
+para a ficha. Spec: `tests/e2e/empresas-enriquecimento.spec.ts` — Google, BrasilAPI e sites NÃO
+são chamados: o que o enriquecimento acharia é semeado por SQL. Evidência em `evidence/mp1/249-*`.
+
+| # | Jornada | Status |
+|---|---|---|
+| J79.1 | Seção desligada por padrão; "Places API (New) não está habilitada" aparece em frase; tetos 4500/900; "Maps e site só andam com o interruptor ligado" | **PASS** — local, 03/12/2026, banco fresco do baseline + `next start` (`empresas-enriquecimento.spec.ts`, 3 testes, 8,7 s). Evidência: `evidence/mp1/249-1-enriquecimento-desligado.png` |
+| J79.2 | Ligar o interruptor grava `enriquecimento_config.ligado`; "Salvar tetos" grava o teto | **PASS** — local, 03/12/2026, banco fresco do baseline + `next start` (`empresas-enriquecimento.spec.ts`, 3 testes, 8,7 s). Evidência: `evidence/mp1/249-2-enriquecimento-ligado-e-tetos.png` |
+| J79.3 | Ficha da empresa: site, "Ver no mapa · Google Maps", contato por `company_id`, os 4 itens encontrados com a origem | **PASS** — local, 03/12/2026, banco fresco do baseline + `next start` (`empresas-enriquecimento.spec.ts`, 3 testes, 8,7 s). Evidência: `evidence/mp1/249-3-ficha-da-empresa.png` |
+| J79.4 | "Copiar para a ficha": WhatsApp entra em `contact_phones` ("WhatsApp do site"); e-mail vira o e-mail da ficha | **PASS** — local, 03/12/2026, banco fresco do baseline + `next start` (`empresas-enriquecimento.spec.ts`, 3 testes, 8,7 s). Evidência: `evidence/mp1/249-4-copiado-para-a-ficha.png` |
+| J79.5 | O site é editável em "Editar empresa" | **PASS** — local, 03/12/2026, banco fresco do baseline + `next start` (`empresas-enriquecimento.spec.ts`, 3 testes, 8,7 s). Evidência: `evidence/mp1/249-5-site-editado.png` |
+
 ## Casca — barra lateral durante scroll lock `[P1]`
 
 Spec: `tests/e2e/sidebar-scroll-lock.spec.ts`, incluída na parte 8 do CI.

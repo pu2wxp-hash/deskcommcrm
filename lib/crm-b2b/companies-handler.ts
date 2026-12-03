@@ -18,7 +18,7 @@ type SB = SupabaseClient;
 type LookupClient = { lookupCnpj(normalizedCnpj: string): Promise<BrasilApiResult> };
 
 const SELECT =
-  "id, organization_id, legal_name, trade_name, cnpj, normalized_cnpj, registration_status, legal_nature, company_size, share_capital, opened_at, main_cnae_code, main_cnae_description, secondary_cnaes, street, number, complement, district, city, state, zip_code, email, phone, enrichment_status, enriched_at, enrichment_error, created_by, created_at, updated_at";
+  "id, organization_id, legal_name, trade_name, cnpj, normalized_cnpj, registration_status, legal_nature, company_size, share_capital, opened_at, main_cnae_code, main_cnae_description, secondary_cnaes, street, number, complement, district, city, state, zip_code, email, phone, website, maps_url, place_id, maps_estado, maps_consultado_em, site_consultado_em, contatos_extras, enrichment_status, enriched_at, enrichment_error, enrichment_retry_at, created_by, created_at, updated_at";
 
 function err(
   ctx: HandlerCtx,
@@ -112,16 +112,34 @@ export async function getCompanyHandler(supabase: SB, ctx: HandlerCtx, id: strin
 
   const links = await vinculosDaEmpresa(supabase, ctx, id);
 
+  // MP1, D11.5: os contatos da empresa são os das pessoas vinculadas E os ligados
+  // direto por `contacts.company_id` (o Bling e a importação ligam assim), sem repetir.
   const personIds = links.map((l) => l.person_id as string).filter(Boolean);
-  let contacts: unknown[] = [];
-  if (personIds.length > 0) {
-    const { data: cts } = await supabase
+  const COLUNAS_DO_CONTATO = "id, person_id, company_id, phone_number, display_name, name, email, is_blocked";
+  const [pelasPessoas, pelaEmpresa] = await Promise.all([
+    personIds.length > 0
+      ? supabase
+          .from("contacts")
+          .select(COLUNAS_DO_CONTATO)
+          .eq("organization_id", ctx.organization_id)
+          .in("person_id", personIds)
+          .is("is_merged_into", null)
+      : Promise.resolve({ data: [] as unknown[] }),
+    supabase
       .from("contacts")
-      .select("id, person_id, phone_number, display_name, name, email, is_blocked")
+      .select(COLUNAS_DO_CONTATO)
       .eq("organization_id", ctx.organization_id)
-      .in("person_id", personIds)
-      .is("is_merged_into", null);
-    contacts = cts ?? [];
+      .eq("company_id", id)
+      .is("is_merged_into", null)
+      .order("created_at", { ascending: true })
+      .limit(200),
+  ]);
+  const vistos = new Set<string>();
+  const contacts: unknown[] = [];
+  for (const c of [...((pelasPessoas.data ?? []) as { id: string }[]), ...((pelaEmpresa.data ?? []) as { id: string }[])]) {
+    if (vistos.has(c.id)) continue;
+    vistos.add(c.id);
+    contacts.push(c);
   }
 
   return { company: data, people: links, contacts };
@@ -155,6 +173,7 @@ export async function createCompanyHandler(
     normalized_cnpj: normalized,
     email: body.email || null,
     phone: body.phone || null,
+    website: body.website || null,
     street: body.street || null,
     number: body.number || null,
     complement: body.complement || null,
@@ -162,7 +181,12 @@ export async function createCompanyHandler(
     city: body.city || null,
     state: body.state || null,
     zip_code: body.zip_code || null,
+    // MP1, D11.1: a criação só marca `pending`; quem consulta a Receita é a fila
+    // (`lib/crm-b2b/enrich-fila.ts`, 1 consulta por segundo). `enrich: false`
+    // (só pela API; a tela nunca manda) deixa a empresa fora da fila: a nova
+    // tentativa fica para "nunca", e o "Enriquecer" manual continua valendo.
     enrichment_status: "pending" as const,
+    ...(body.enrich === false ? { enrichment_retry_at: "infinity" } : {}),
     created_by: actorUserId,
   };
 
@@ -181,14 +205,6 @@ export async function createCompanyHandler(
     resourceId: data.id,
     requestId: ctx.requestId,
   });
-
-  if (body.enrich !== false && normalized) {
-    void enrichCompanyFromBrasilApi(supabase, {
-      organizationId: ctx.organization_id,
-      companyId: data.id,
-      cnpj: normalized,
-    });
-  }
 
   return data;
 }

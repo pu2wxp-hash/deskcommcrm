@@ -4,7 +4,6 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { enrichCompanyFromBrasilApi } from "@/lib/crm-b2b/enrich";
 import {
   MENSAGEM_DE_CNPJ_INVALIDO,
   normalizeCnpj,
@@ -163,17 +162,20 @@ export async function processCompaniesPeopleImport(
     }
   }
 
-  if (enrich && companiesToEnrich.size > 0) {
-    // Não bloqueia o lote: falha de enriquecimento fica no status da empresa.
-    // UMA consulta por vez: disparar todas juntas mandava até 2.000 pedidos
-    // simultâneos à BrasilAPI, que é pública e limita por origem.
-    // ponytail: fila em memória do processo; um worker em event_log se o
-    // reinício no meio do lote (empresa presa em `pending`) aparecer medido.
-    void (async () => {
-      for (const companyId of companiesToEnrich) {
-        await enrichCompanyFromBrasilApi(supabase, { organizationId, companyId });
-      }
-    })();
+  // MP1, D11.1: a importação só marca `pending`; a fila da Receita
+  // (`lib/crm-b2b/enrich-fila.ts`, cron `enriquecimento-empresas`) consulta uma
+  // por segundo e sobrevive ao reinício no meio do lote. Sem "enriquecer", as
+  // empresas novas ficam fora da fila (nova tentativa em "nunca"); o
+  // "Enriquecer" manual da tela continua valendo para cada uma.
+  if (!enrich && companiesToEnrich.size > 0) {
+    const ids = [...companiesToEnrich];
+    for (let i = 0; i < ids.length; i += 200) {
+      await supabase
+        .from("companies")
+        .update({ enrichment_retry_at: "infinity" })
+        .eq("organization_id", organizationId)
+        .in("id", ids.slice(i, i + 200));
+    }
   }
 
   const processed = successful + failed + conflict;

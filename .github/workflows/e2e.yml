@@ -1371,6 +1371,13 @@ jobs:
       # fotografa as linhas da instalação que toca (cobrança e as três da consulta)
       # e as devolve no fim; cria e apaga a própria empresa, plano e usuário. Não
       # chama provedor de cobrança: o "Pagar agora" é conferido pelo href.
+      #
+      # `empresas-enriquecimento` entrou em 2026-12-03 (enriquecimento das
+      # empresas, critério 249). Liga o módulo de empresas e grava a
+      # `enriquecimento_config` da e2e-test-org por SQL, fotografando as duas e
+      # devolvendo no fim; cria e apaga a própria empresa e o próprio contato.
+      # Não chama Google, BrasilAPI nem site: o que o enriquecimento acharia é
+      # semeado, e a tela é que é provada.
       SPECS_PARTE_5: >-
         agencias-organizacoes.spec.ts
         extensoes-da-instalacao.spec.ts
@@ -1378,6 +1385,7 @@ jobs:
         atalhos-externos-no-menu.spec.ts
         provedores-de-entrada-proprios.spec.ts
         consulta-de-assinaturas.spec.ts
+        empresas-enriquecimento.spec.ts
         admin-gestao-de-tenants.spec.ts
         agenda-primeira-pintura-no-fuso.spec.ts
         agenda-portao-de-hidratacao.spec.ts

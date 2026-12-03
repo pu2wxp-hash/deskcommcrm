@@ -77,7 +77,22 @@ export type BrasilApiResult =
       code: "invalid_cnpj" | "not_found" | "timeout" | "upstream_error" | "incomplete";
       message: string;
       status?: number;
+      /**
+       * Segundos do cabeçalho `Retry-After` quando a BrasilAPI mandou esperar (429,
+       * 503). A fila da Receita (`lib/crm-b2b/enrich-fila.ts`) respeita (MP1, D11.1).
+       */
+      retryAfterSec?: number;
     };
+
+/** `Retry-After` em segundos ou em data HTTP → segundos (teto de 1 h). `undefined` quando ausente ou ilegível. */
+export function segundosDoRetryAfter(valor: string | null | undefined, agora: Date = new Date()): number | undefined {
+  if (!valor) return undefined;
+  const v = valor.trim();
+  if (/^\d+$/.test(v)) return Math.min(Number(v), 3600);
+  const data = Date.parse(v);
+  if (Number.isNaN(data)) return undefined;
+  return Math.min(Math.max(0, Math.ceil((data - agora.getTime()) / 1000)), 3600);
+}
 
 export interface BrasilApiClientOpts {
   baseUrl?: string;
@@ -169,11 +184,13 @@ export function createBrasilApiClient(
           };
         }
         if (!res.ok) {
+          const retryAfterSec = segundosDoRetryAfter(res.headers?.get?.("retry-after"));
           return {
             ok: false,
             code: "upstream_error",
             message: `BrasilAPI respondeu ${res.status}.`,
             status: res.status,
+            ...(retryAfterSec !== undefined ? { retryAfterSec } : {}),
           };
         }
         const raw: unknown = await res.json();
@@ -309,7 +326,15 @@ export function mapBrasilApiToCompanyFields(data: BrasilApiCnpj): Record<string,
     city: data.municipio ?? null,
     state: data.uf ?? null,
     zip_code: data.cep ?? null,
-    email: data.email ?? null,
-    phone: data.ddd_telefone_1 ?? null,
+    // MP1, D11.1 — "nada é sobrescrito": e-mail e telefone da Receita só saem
+    // daqui quando vêm preenchidos. Quem grava (`lib/crm-b2b/enrich.ts`) ainda
+    // confere se o campo da empresa está vazio; nunca vai `null` por cima.
+    ...(texto(data.email) ? { email: texto(data.email) } : {}),
+    ...(texto(data.ddd_telefone_1) ? { phone: texto(data.ddd_telefone_1) } : {}),
   };
+}
+
+function texto(v: string | null | undefined): string | null {
+  const t = typeof v === "string" ? v.trim() : "";
+  return t ? t : null;
 }

@@ -48,6 +48,13 @@ describe("ipEhEspecial — faixas que um webhook nunca deve alcançar", () => {
     ["IPv6 ULA", "fc00::1"],
     ["IPv6 link-local", "fe80::1"],
     ["IPv4-mapped escondendo loopback", "::ffff:127.0.0.1"],
+    // A grafia que o `URL` devolve para `http://[::ffff:127.0.0.1]/` (MP1, parte B):
+    // passava pela guarda antes do conserto.
+    ["IPv4-mapped em hexadecimal (loopback)", "::ffff:7f00:1"],
+    ["IPv4-mapped em hexadecimal (metadata de nuvem)", "::ffff:a9fe:a9fe"],
+    ["IPv4-mapped na forma longa", "0:0:0:0:0:ffff:7f00:1"],
+    ["IPv4-mapped SIIT", "::ffff:0:7f00:1"],
+    ["IPv4 compatível (obsoleto)", "::7f00:1"],
     ["NAT64 (alcança IPv4 privado)", "64:ff9b::a00:1"],
     ["lixo", "não-é-ip"],
   ])("recusa %s", (_rotulo, ip) => {
@@ -61,6 +68,7 @@ describe("ipEhEspecial — faixas que um webhook nunca deve alcançar", () => {
     ["logo ACIMA da 172.16/12", "172.32.0.1"],
     ["logo abaixo da 100.64/10", "100.63.255.255"],
     ["IPv6 público", "2606:4700:4700::1111"],
+    ["IPv4-mapped de IPv4 público, em hexadecimal", "::ffff:808:808"],
   ])("aceita %s", (_rotulo, ip) => {
     // Controle positivo: sem estes, uma função que devolvesse `true` sempre
     // passaria na metade de cima desta suíte.

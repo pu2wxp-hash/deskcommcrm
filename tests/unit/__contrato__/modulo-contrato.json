@@ -253,6 +253,7 @@
       "DELETE /api/v1/contacts/[id]/sem-interesse",
       "GET /api/v1/companies",
       "GET /api/v1/companies/[id]",
+      "GET /api/v1/companies/enriquecimento",
       "GET /api/v1/companies/lookup",
       "GET /api/v1/contacts",
       "GET /api/v1/contacts/[id]",
@@ -275,12 +276,14 @@
       "GET /api/v1/tags/cores",
       "GET /api/v1/tags/vocabulario",
       "PATCH /api/v1/companies/[id]",
+      "PATCH /api/v1/companies/enriquecimento",
       "PATCH /api/v1/contacts/[id]",
       "PATCH /api/v1/contacts/[id]/carteira",
       "PATCH /api/v1/contacts/[id]/person",
       "PATCH /api/v1/contacts/[id]/phones/[id]",
       "POST /api/v1/companies",
       "POST /api/v1/companies/[id]/contatos",
+      "POST /api/v1/companies/[id]/contatos-extras",
       "POST /api/v1/companies/[id]/enrich",
       "POST /api/v1/contacts",
       "POST /api/v1/contacts/[id]/always-human",
@@ -1100,6 +1103,26 @@
           "nome": "createAutomationRuleSchema",
           "origem": "@/lib/schemas",
           "hash": "7f5ae4be2ea70bf9"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/companies/[id]/contatos-extras": {
+      "corpo": [
+        {
+          "nome": "copiarParaFichaSchema",
+          "origem": "@/lib/crm-b2b/enriquecimento-tela",
+          "hash": "91291f4f30624bee"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/companies/enriquecimento": {
+      "corpo": [
+        {
+          "nome": "configDoEnriquecimentoSchema",
+          "origem": "@/lib/crm-b2b/enriquecimento-tela",
+          "hash": "b26c2d7ef3e3cdc6"
         }
       ],
       "resposta": []

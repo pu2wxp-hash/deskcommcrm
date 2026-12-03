@@ -19,6 +19,7 @@ import { BuscarEEscolher, mensagemDeErro, type Opcao } from "@/components/crm-b2
 import { CamposDoVinculo, VINCULO_VAZIO, type Vinculo } from "@/components/crm-b2b/CamposDoVinculo";
 import { AdicionarPessoaComContato } from "@/components/crm-b2b/AdicionarPessoaComContato";
 import { EditarVinculo, type VinculoEmEdicao } from "@/components/crm-b2b/EditarVinculo";
+import { ContatosEncontrados, type ContatoEncontrado } from "@/components/crm-b2b/ContatosEncontrados";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { ROLE_RANK } from "@/lib/auth/types";
@@ -39,6 +40,7 @@ const CAMPOS = [
   "cnpj",
   "email",
   "phone",
+  "website",
   "street",
   "number",
   "complement",
@@ -227,6 +229,14 @@ export function CompanyDetailClient({ id }: Props) {
   }
 
   const c = data.company;
+  // Contatos ligados direto por `contacts.company_id` (o Bling e a importação
+  // ligam assim) que não são de nenhuma pessoa vinculada — MP1, D11.5.
+  const idsDasPessoas = new Set(
+    data.people.map((p) => (p.people as { id?: string } | null)?.id).filter(Boolean) as string[],
+  );
+  const soltos = data.contacts.filter((ct) => !ct.person_id || !idsDasPessoas.has(ct.person_id as string));
+  const rotuloDoContato = (ct: Record<string, unknown>) =>
+    (ct.display_name as string) || (ct.name as string) || (ct.phone_number as string) || (ct.email as string) || "—";
 
   return (
     <div className="flex flex-col gap-4 p-4 md:p-6">
@@ -282,6 +292,33 @@ export function CompanyDetailClient({ id }: Props) {
               {[c.street, c.number, c.district, c.city, c.state, c.zip_code]
                 .filter(Boolean)
                 .join(", ") || "—"}
+            </dd>
+            <dt className="text-muted-foreground">{t("Telefone")}</dt>
+            <dd className="font-mono">{(c.phone as string) || "—"}</dd>
+            <dt className="text-muted-foreground">{t("E-mail")}</dt>
+            <dd>{(c.email as string) || "—"}</dd>
+            <dt className="text-muted-foreground">{t("Site")}</dt>
+            <dd className="break-all">
+              {c.website ? (
+                <a href={c.website as string} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+                  {c.website as string}
+                </a>
+              ) : (
+                "—"
+              )}
+            </dd>
+            <dt className="text-muted-foreground">{t("Mapa")}</dt>
+            <dd>
+              {c.maps_url ? (
+                // Atribuição exigida pelos termos do Google onde aparece dado do Places (D11.3).
+                <a href={c.maps_url as string} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+                  {t("Ver no mapa")} <span className="text-xs text-muted-foreground">· Google Maps</span>
+                </a>
+              ) : c.maps_estado === "sem_correspondencia" ? (
+                <span className="text-muted-foreground">{t("Não encontrada no Google Maps")}</span>
+              ) : (
+                "—"
+              )}
             </dd>
             <dt className="text-muted-foreground">{t("Enriquecimento")}</dt>
             <dd>
@@ -374,7 +411,7 @@ export function CompanyDetailClient({ id }: Props) {
             e não dava para saber de quem era cada número (issue #3198). */}
         <Card className="space-y-2 p-4 md:col-span-2">
           <h2 className="font-medium">{t("Telefones e e-mails")}</h2>
-          {data.people.length === 0 ? (
+          {data.people.length === 0 && soltos.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               {t("Nenhum telefone ligado às pessoas desta empresa.")}
             </p>
@@ -446,7 +483,33 @@ export function CompanyDetailClient({ id }: Props) {
               })}
             </ul>
           )}
+          {soltos.length > 0 ? (
+            <div className="space-y-1 text-sm" aria-label={t("Contatos ligados à empresa")}>
+              <h3 className="text-xs font-medium uppercase text-muted-foreground">
+                {t("Contatos ligados à empresa")}
+              </h3>
+              <ul className="grid gap-1 sm:grid-cols-2">
+                {soltos.map((ct) => (
+                  <li key={ct.id as string} className="rounded-md border px-3 py-2">
+                    <Link href={`/app/contacts/${ct.id}`} className="font-medium hover:underline">
+                      {rotuloDoContato(ct)}
+                    </Link>
+                    {ct.phone_number ? <span className="ml-2 font-mono">{ct.phone_number as string}</span> : null}
+                    {ct.email ? <span className="ml-2 text-muted-foreground">{ct.email as string}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </Card>
+
+        <ContatosEncontrados
+          empresaId={id}
+          itens={Array.isArray(c.contatos_extras) ? (c.contatos_extras as ContatoEncontrado[]) : []}
+          fichas={data.contacts.map((ct) => ({ id: ct.id as string, rotulo: rotuloDoContato(ct) }))}
+          podeCopiar={podeEditar}
+          aoCopiar={() => void load()}
+        />
       </div>
 
       <BuscarEEscolher
@@ -538,6 +601,17 @@ export function CompanyDetailClient({ id }: Props) {
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 />
               </div>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="empresa-site">{t("Site")}</Label>
+              <Input
+                id="empresa-site"
+                type="url"
+                value={form.website}
+                placeholder="https://"
+                maxLength={500}
+                onChange={(e) => setForm({ ...form, website: e.target.value })}
+              />
             </div>
             <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
               <div className="grid gap-1.5">

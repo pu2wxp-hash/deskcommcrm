@@ -64,7 +64,13 @@ function bancoDeEnrich(linha: unknown, updates: Record<string, unknown>[]) {
     eq: () => leitura,
     maybeSingle: async () => ({ data: linha, error: null }),
   };
+  // MP1, D11.4: o sucesso também procura o contato principal (company_people,
+  // contacts) para as marcações `enr:*`. Aqui não há nenhum: lista vazia.
+  const vazia: Record<string, unknown> = {};
+  for (const m of ["select", "eq", "is", "order", "limit", "in"]) vazia[m] = () => vazia;
+  vazia.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(ok);
   const from = (tabela: string) => {
+    if (tabela === "company_people" || tabela === "contacts") return vazia;
     if (tabela !== "companies") throw new Error(`tabela inesperada: ${tabela}`);
     const escrita = {
       eq: () => escrita,
@@ -108,9 +114,11 @@ describe("enriquecimento preserva a máscara do CNPJ (#5)", () => {
       organizationId: ORG,
       companyId: EMPRESA,
     });
-    expect(r.status).toBe("failed");
+    // MP1, D11.1: 403 é recusa transitória — volta para `pending` com nova
+    // tentativa (antes virava `failed`). A máscara do CNPJ continua preservada.
+    expect(r.status).toBe("pending");
 
-    const falha = updates.find((u) => u.enrichment_status === "failed");
+    const falha = updates.find((u) => u.enrichment_status === "pending");
     expect(falha?.cnpj).toBe(CNPJ_FORMATADO);
     expect(falha?.normalized_cnpj).toBe(CNPJ_NORMALIZADO);
   });

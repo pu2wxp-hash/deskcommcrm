@@ -8,6 +8,16 @@ export const companyCreateSchema = z.object({
   cnpj: z.string().trim().max(32).optional().nullable(),
   email: z.string().trim().email().optional().nullable().or(z.literal("")),
   phone: z.string().trim().max(40).optional().nullable(),
+  // MP1, D11.5: o site da empresa (editável na tela; o Maps só grava quando vazio).
+  website: z
+    .string()
+    .trim()
+    .max(500)
+    .url()
+    .refine((u) => /^https?:\/\//i.test(u), { message: "O site precisa começar com http:// ou https://." })
+    .optional()
+    .nullable()
+    .or(z.literal("")),
   street: z.string().max(300).optional().nullable(),
   number: z.string().max(40).optional().nullable(),
   complement: z.string().max(120).optional().nullable(),

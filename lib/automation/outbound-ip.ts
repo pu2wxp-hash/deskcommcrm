@@ -30,6 +30,45 @@ function ipv4ParaInt(ip: string): number | null {
   return total;
 }
 
+/** As 8 partes de 16 bits de um IPv6 (com ou sem `::`, com ou sem IPv4 pontuado no fim). `null` se não parseou. */
+function partesDoIPv6(ip: string): number[] | null {
+  let texto = ip;
+  const pontuado = /(\d+\.\d+\.\d+\.\d+)$/.exec(texto);
+  if (pontuado?.[1]) {
+    const n = ipv4ParaInt(pontuado[1]);
+    if (n === null) return null;
+    texto = `${texto.slice(0, -pontuado[1].length)}${((n >>> 16) & 0xffff).toString(16)}:${(n & 0xffff).toString(16)}`;
+  }
+  const [esquerda, direita, ...resto] = texto.split("::");
+  if (resto.length > 0) return null;
+  const ler = (s: string | undefined) => (s ? s.split(":") : []);
+  const a = ler(esquerda);
+  const b = ler(direita);
+  const faltam = 8 - a.length - b.length;
+  if (direita === undefined ? faltam !== 0 : faltam < 0) return null;
+  const todas = [...a, ...new Array<string>(direita === undefined ? 0 : faltam).fill("0"), ...b];
+  const partes = todas.map((h) => (/^[0-9a-f]{1,4}$/.test(h) ? parseInt(h, 16) : NaN));
+  return partes.length === 8 && partes.every((n) => Number.isInteger(n)) ? partes : null;
+}
+
+/**
+ * O IPv4 escondido num IPv6 — mapeado (`::ffff:a.b.c.d`, `::ffff:0:a.b.c.d`) ou
+ * "compatível" (`::a.b.c.d`, obsoleto mas ainda aceito por pilhas antigas) —, em
+ * QUALQUER grafia (pontuada, hexadecimal, longa). `null` quando não há.
+ */
+function ipv4EmbutidoNoIPv6(ip: string): string | null {
+  const p = partesDoIPv6(ip);
+  if (!p) return null;
+  const zeros = (de: number, ate: number) => p.slice(de, ate).every((x) => x === 0);
+  const mapeado = zeros(0, 5) && p[5] === 0xffff;
+  const siit = zeros(0, 4) && p[4] === 0xffff && p[5] === 0;
+  const compativel = zeros(0, 6) && (p[6] !== 0 || (p[7] ?? 0) > 1);
+  if (!mapeado && !siit && !compativel) return null;
+  const alto = p[6] ?? 0;
+  const baixo = p[7] ?? 0;
+  return `${alto >>> 8}.${alto & 0xff}.${baixo >>> 8}.${baixo & 0xff}`;
+}
+
 /** [base, prefixo] das faixas IPv4 que não podem ser destino. */
 const FAIXAS_IPV4: ReadonlyArray<readonly [string, number]> = [
   ["0.0.0.0", 8], // "este host"
@@ -66,6 +105,12 @@ export function ipEhEspecial(ip: string): boolean {
     // IPv4-mapped (::ffff:127.0.0.1) esconde um IPv4 — decide pelo IPv4 embutido.
     const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(normal);
     if (mapped?.[1]) return ipEhEspecial(mapped[1]);
+    // A MESMA coisa na grafia hexadecimal — que é a que o `URL` devolve:
+    // `new URL("http://[::ffff:127.0.0.1]/").hostname` é `[::ffff:7f00:1]`.
+    // Sem isto o literal passava pela guarda (medido na MP1, parte B), e
+    // também a forma longa `0:0:0:0:0:ffff:7f00:1` e a "compatível" `::7f00:1`.
+    const embutido = ipv4EmbutidoNoIPv6(normal);
+    if (embutido) return ipEhEspecial(embutido);
     if (normal === "::" || normal === "::1") return true;
     if (normal.startsWith("fe80")) return true; // link-local
     if (/^f[cd]/.test(normal)) return true; // ULA fc00::/7

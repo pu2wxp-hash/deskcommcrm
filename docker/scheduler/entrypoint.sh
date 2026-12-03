@@ -62,6 +62,7 @@ CRONS="
 */5 * * * *|25|api/v1/cron/recover-stuck-calls
 * * * * *|25|api/v1/cron/proposta-travada
 * * * * *|60|api/v1/cron/bling
+* * * * *|60|api/v1/cron/enriquecimento-empresas
 * * * * *|45|api/v1/cron/webhook-replay
 */5 * * * *|25|api/v1/cron/storage-redaction?limit=50
 */5 * * * *|25|api/v1/cron/snooze-watcher
