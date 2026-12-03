@@ -1792,6 +1792,10 @@ export const AUDIT_ACTIONS = [
   // Compradores dos marketplaces lidos do Bling (MP1). Metadata nunca leva token,
   // credencial, documento nem nome de comprador: só ids, contagens e a fase.
   "bling.connected",
+  /** Credenciais do aplicativo gravadas (cifradas). Metadata vazia. */
+  "bling.credentials_saved",
+  /** Mapas, situações, famílias, faixas ou teto: só os NOMES dos campos. */
+  "bling.config_updated",
   "bling.disconnected",
   "bling.account_switched",
   "bling.import_confirmed",

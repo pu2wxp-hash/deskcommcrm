@@ -46,6 +46,9 @@ export interface EstadoDoBling {
   proximo_teste_em: string | null;
   dias_no_teto: number;
   falhas_seguidas: number;
+  ultimo_erro: string | null;
+  ultimo_erro_em: string | null;
+  ultima_execucao_em: string | null;
   recalcular_tudo: boolean;
   ultimo_recalculo_dia: string | null;
   ultimo_incremental_em: string | null;

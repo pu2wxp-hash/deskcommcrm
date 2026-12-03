@@ -48,12 +48,12 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   try {
     const r = await concluirConexao({ db: admin }, { orgId: state.orgId, userId: state.userId, code });
     void audit({
-      action: r.trocouDeConta ? "bling.account_switched" : "bling.connected",
+      action: "bling.connected",
       organizationId: state.orgId,
       actorUserId: state.userId,
       actorAuthSessionId: state.authSessionId ?? null,
       bypassedRls: true,
-      metadata: { bling_empresa_id: r.empresaId },
+      metadata: { bling_empresa_id: r.empresaId, trocou_de_conta: r.trocouDeConta },
     });
     return voltar(req, "conectado=1");
   } catch (e) {
