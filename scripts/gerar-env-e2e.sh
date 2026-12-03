@@ -278,4 +278,16 @@ else
   echo "    Sem ela, guardar segredo pela tela responde 422 encryption_unavailable." >&2
 fi
 
+# A chave do CPF também mora no banco (`private.app_secrets`, linha `cpf_key`),
+# e é de lá que `encrypt_cpf`/`decrypt_cpf` a leem. O `install.sh` a semeia com o
+# mesmo valor de `CPF_ENCRYPTION_KEY` (`_common.sh`); sem ela, todo contato com
+# CPF cai na degradação e o motor do Bling recusa rodar (`cifra_indisponivel`).
+if psql_no_banco "$DB_URL" \
+  "insert into private.app_secrets (name, value) values ('cpf_key', '$CHAVE_CPF') on conflict (name) do update set value = excluded.value, updated_at = now()" \
+  >/dev/null; then
+  echo "==> chave do CPF gravada em private.app_secrets (cpf_key)"
+else
+  echo "==> AVISO: não gravei a chave do CPF em private.app_secrets (banco fora do ar, ou sem psql e sem docker)." >&2
+fi
+
 echo "==> Próximo: pnpm e2e:build && pnpm test:e2e"

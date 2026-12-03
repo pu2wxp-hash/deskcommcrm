@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { TEXTOS_DOS_AVISOS } from "@/lib/bling/avisos";
 import { concluirConexao, trocarDeConta } from "@/lib/bling/conexao";
-import { gravarConfig, liberarComprador } from "@/lib/bling/tela";
+import { gravarConfig, liberarComprador, retratoDoBling } from "@/lib/bling/tela";
 import { sha256 } from "@/tests/helpers/banco-falso-do-bling";
 
 import { ADMIN, type Cenario, cpf, diasAtras, LOJA_ML, LOJA_PROPRIA, LOJA_SHOPEE, montarCenario, ORG } from "./_cenario";
@@ -61,6 +61,17 @@ describe("MP1 · 230 — ensaio", () => {
     const e = c.estado().ensaio as Record<string, unknown>;
     expect(e).toMatchObject({ compradores: 2, pf: 2, pj: 0, recorrentes: 1, unicos: 1 });
     expect(e.por_canal).toEqual({ "Mercado Livre": 2, Shopee: 1 });
+  });
+
+  it("a tela mostra o valor EFETIVO de cada situação: a regra padrão aparece marcada", async () => {
+    const c = await cenarioBase();
+    await c.rodarAte((f) => f === "aguardando_importar");
+    const r = await retratoDoBling(c.banco as never, ORG);
+    // Nada marcado à mão: Atendido e Verificado contam, Em devolução e Cancelado não.
+    expect(r.estado?.situacoes_marcadas).toMatchObject({ "9": true, "24": true, "12": false, "6": false, "834635": false });
+    await gravarConfig(c.banco as never, ORG, { situacoes_marcadas: { "6": true } });
+    const depois = await retratoDoBling(c.banco as never, ORG);
+    expect(depois.estado?.situacoes_marcadas).toMatchObject({ "6": true, "9": true });
   });
 });
 

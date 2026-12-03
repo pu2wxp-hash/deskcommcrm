@@ -799,6 +799,9 @@ jobs:
       # global não a alcança no meio.
       # MEDIDA no run 37483721555 (SHA bdc8f2ae9, 06/10/2026): 1,2 min de caso;
       # SUITE_SEGUNDOS da parte 1 = 853.
+      # `compradores-dos-marketplaces.spec.ts` (MP1, J78): sobe o Bling SIMULADO em
+      # 127.0.0.1:3989 (`BLING_API_BASE_URL_TESTE`, só vale com o app em loopback);
+      # nenhuma outra spec usa essa porta. Tudo nasce e morre na própria spec.
       SPECS_PARTE_1: >-
         banco-externo-receitas.spec.ts
         conversoes-reprocessamento.spec.ts
@@ -824,6 +827,7 @@ jobs:
         notificacoes-cada-tipo-no-push.spec.ts
         notificacoes-tela-bloqueada.spec.ts
         cobranca-asaas.spec.ts
+        compradores-dos-marketplaces.spec.ts
         relogio-http-cron-externo.spec.ts
         j20-elegibilidade-respondi.spec.ts j20-elegibilidade-followup.spec.ts
         j20-elegibilidade-atendimento-manual.spec.ts
@@ -2002,6 +2006,11 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -q \
             -c "insert into private.app_secrets (name, value) values ('nuvemshop_oauth_key', '$(openssl rand -hex 32)') on conflict (name) do nothing;"
+          # E a do CPF (`cpf_key`), que o `_common.sh` semeia com o valor de
+          # `CPF_ENCRYPTION_KEY`: sem ela, contato com CPF perde o CPF e o motor do
+          # Bling (compradores-dos-marketplaces.spec.ts) para em `cifra_indisponivel`.
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -q \
+            -c "insert into private.app_secrets (name, value) values ('cpf_key', '$(openssl rand -base64 32)') on conflict (name) do nothing;"
 
       # ⚠️ O REALTIME PRECISA REINICIAR DEPOIS DO BASELINE — senão ele assina e
       # não entrega, em silêncio.

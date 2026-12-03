@@ -22,7 +22,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { logger } from "@/lib/logger";
 
-import { avisar, resolverAvisos } from "./avisos";
+import { avisar, mensagemDoErro, resolverAvisos } from "./avisos";
 import { ClienteDoBling, type DepsDoBling, ErroDoBling, lerConexao } from "./cliente";
 import { DIAS_NO_TETO_PARA_AVISO, ENSAIO_PARADO_DIAS, FALHAS_PARA_AVISO, HORA_DO_RECALCULO } from "./constantes";
 import { faseCompletando } from "./completar";
@@ -136,7 +136,7 @@ async function filaDoFunil(db: SupabaseClient, orgId: string, r: ResultadoDaExec
       r.contagens.negocios_criados = (r.contagens.negocios_criados ?? 0) + f.criados;
     }
   } catch (e) {
-    logger.error("bling.fila_do_funil_falhou", { organizationId: orgId, error: String(e) });
+    logger.error("bling.fila_do_funil_falhou", { organizationId: orgId, error: mensagemDoErro(e) });
   }
 }
 
@@ -226,7 +226,7 @@ export async function executarOrganizacao(deps: DepsDoMotor, orgId: string, praz
     } else {
       falhou = true;
       r.erro = "interno";
-      logger.error("bling.execucao_falhou", { organizationId: orgId, fase: r.fase, error: String(e) });
+      logger.error("bling.execucao_falhou", { organizationId: orgId, fase: r.fase, error: mensagemDoErro(e) });
     }
   }
 

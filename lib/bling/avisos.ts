@@ -52,6 +52,16 @@ export const TEXTOS_DOS_AVISOS: Record<Tipo, { titulo: string; corpo: string; se
   },
 };
 
+/**
+ * A mensagem de um erro para o log. O erro do PostgREST não é `Error`, e
+ * `String(e)` gravava "[object Object]" — medido no e2e do MP1.
+ */
+export function mensagemDoErro(e: unknown): string {
+  if (e instanceof Error) return e.message;
+  const m = (e as { message?: unknown } | null)?.message;
+  return typeof m === "string" ? m : String(e);
+}
+
 /** Abre (ou atualiza) um aviso por tipo. */
 export async function avisar(db: SupabaseClient, orgId: string, aviso: AvisoDoBling): Promise<void> {
   const t = TEXTOS_DOS_AVISOS[aviso.tipo];
@@ -81,7 +91,7 @@ export async function avisar(db: SupabaseClient, orgId: string, aviso: AvisoDoBl
         });
     if (error) throw error;
   } catch (e) {
-    logger.error("bling.aviso_falhou", { organizationId: orgId, tipo: aviso.tipo, error: String(e) });
+    logger.error("bling.aviso_falhou", { organizationId: orgId, tipo: aviso.tipo, error: mensagemDoErro(e) });
   }
 }
 
@@ -99,6 +109,6 @@ export async function resolverAvisos(db: SupabaseClient, orgId: string, tipos: T
       .eq("status", "open")
       .in("title", titulos);
   } catch (e) {
-    logger.error("bling.aviso_resolver_falhou", { organizationId: orgId, error: String(e) });
+    logger.error("bling.aviso_resolver_falhou", { organizationId: orgId, error: mensagemDoErro(e) });
   }
 }

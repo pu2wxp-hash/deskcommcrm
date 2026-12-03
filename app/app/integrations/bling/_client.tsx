@@ -128,9 +128,16 @@ export function TelaDoBling({ funilInicial }: { funilInicial?: FunilInicial } = 
     if (r.ok) setRetrato(r.data as RetratoDoBling);
   }, []);
 
+  // Carga inicial: o estado muda no retorno da leitura, nunca dentro do efeito.
   useEffect(() => {
-    void recarregar();
-  }, [recarregar]);
+    let vivo = true;
+    void pedir("/api/v1/integrations/bling", "GET").then((r) => {
+      if (vivo && r.ok) setRetrato(r.data as RetratoDoBling);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (lido.current) return;

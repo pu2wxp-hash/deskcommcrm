@@ -10,9 +10,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
-import { MARKETPLACES } from "./classificar";
+import { MARKETPLACES, situacaoConta } from "./classificar";
 import { lerConexao } from "./cliente";
-import { type CacheDoBling, lerEstado, novaGeracao } from "./estado";
+import { type CacheDoBling, configDaClassificacao, lerEstado, novaGeracao } from "./estado";
 import { regrasAtivas } from "./levar-ao-funil";
 
 /** O que a tela mostra. */
@@ -122,7 +122,13 @@ export async function retratoDoBling(db: SupabaseClient, orgId: string): Promise
             tipo: cache.canais?.[id]?.tipo ?? null,
             canal: mapa[id] ?? "pendente",
           })),
-          situacoes_marcadas: (e.situacoes_marcadas ?? {}) as Record<string, boolean>,
+          // O valor EFETIVO de cada situação (marcação na tela, senão a regra
+          // padrão: Atendido e Verificado contam, Em devolução não). Só as
+          // explícitas deixavam a tela toda desmarcada enquanto a contagem
+          // seguia a regra padrão.
+          situacoes_marcadas: Object.fromEntries(
+            (cache.situacoes ?? []).map((s) => [String(s.id), situacaoConta(s.id, configDaClassificacao(e, ""))]),
+          ),
           situacoes: (cache.situacoes ?? []).map((s) => ({ id: s.id, nome: s.nome ?? null })),
           familias: (e.familias ?? {}) as Record<string, string>,
           categorias: Object.entries(cache.categorias ?? {}).map(([id, nome]) => ({ id, nome })),
