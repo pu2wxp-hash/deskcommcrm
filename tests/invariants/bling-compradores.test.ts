@@ -193,3 +193,16 @@ describe("anonimizar alcança o comprador (235)", () => {
     expect(sql(`select public.fn_bling_documento_marcado('${empresa()}', '${hash}')`)).toBe("f");
   });
 });
+
+describe("teto da instalação no /oauth/token (D2)", () => {
+  it("reserva até o teto na janela de 60 s, recusa o seguinte e reabre com a janela vencida", () => {
+    sql(`update public.bling_instalacao set janela_inicio = now() - interval '2 minutes', chamadas_token = 0 where id = 1;`);
+    const respostas = sql(`select coalesce(public.fn_bling_reservar_token(10), false) from generate_series(1, 11);`).split("\n");
+    expect(respostas.filter((r) => r === "t")).toHaveLength(10);
+    expect(respostas[10]).toBe("f");
+    sql(`update public.bling_instalacao set janela_inicio = now() - interval '61 seconds' where id = 1;`);
+    expect(sql(`select coalesce(public.fn_bling_reservar_token(10), false)`)).toBe("t");
+    expect(sql(`select chamadas_token from public.bling_instalacao where id = 1`)).toBe("1");
+    expect(sql(`select has_function_privilege('authenticated', 'public.fn_bling_reservar_token(integer)', 'execute')`)).toBe("f");
+  });
+});

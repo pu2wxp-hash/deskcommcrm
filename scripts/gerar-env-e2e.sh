@@ -174,6 +174,10 @@ JEV_API_BASE_URL=http://127.0.0.1:3996
 # e do next start.
 COBRANCA_API_BASE_URL_TESTE=http://127.0.0.1:3995
 
+# O Bling simulado da MP1 (tests/e2e/fixtures/bling-simulado.ts), que a spec
+# compradores-dos-marketplaces sobe nesta porta. Ignorado fora de loopback.
+BLING_API_BASE_URL_TESTE=http://127.0.0.1:3989
+
 # Provedores de entrada próprios (F3, critério 208): \`simulado\` faz a
 # conferência do emissor responder "de pé" sem rede — a spec grava a linha do
 # provedor por SQL, com um emissor que não existe. Só vale com o app em

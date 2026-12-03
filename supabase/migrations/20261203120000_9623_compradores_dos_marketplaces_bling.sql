@@ -1,4 +1,4 @@
--- manifest: **Compradores dos marketplaces lidos do Bling (MP1, parte A).** Nove tabelas só do servidor (RLS ligada, sem policy, sem permissão para `anon` e `authenticated`): `bling_conexoes` (credenciais e tokens cifrados com `fn_encrypt_oauth`; conta do Bling única entre conexões não desconectadas), `bling_estado` (fase, `geracao`, aluguel, mapas, cursores, uso), `bling_compradores` (único por organização + conta + `doc_hash`), `bling_comprador_contatos` (cada contato do Bling pertence a um comprador), `bling_pedidos` (fonte da classificação; `orders` é a projeção), `bling_marcas` (HMAC com sal por linha do documento de quem foi anonimizado), `bling_envios_ao_funil` (fila do "Levar ao funil"), `bling_execucoes` (log das fases, sem dado pessoal) e `bling_instalacao` (uma linha, teto de chamadas ao `/oauth/token` da instalação). Funções novas: `fn_bling_regravar_marcacoes(org, contato, novas)` troca só as marcações `mkt`/`mkt:*`, numa instrução, e só quando o conjunto muda; `fn_bling_documento_marcado(org, doc_hash)` responde se o documento pertence a um titular anonimizado; o gatilho `trg_bling_ao_anonimizar` (`after update of is_anonymized` em `contacts`) deixa o comprador ignorado para sempre, apaga CPF, CNPJ, nome, agregados e as linhas de `bling_pedidos`, e troca o `doc_hash` pela marca. Nenhuma função faz HTTP. Idempotente; espelho no apêndice do `supabase/baseline.sql`, antes da VARREDURA anon e fora da janela 9243→VARREDURA. Gate: `tests/invariants/bling-compradores.test.ts`.
+-- manifest: **Compradores dos marketplaces lidos do Bling (MP1, parte A).** Nove tabelas só do servidor (RLS ligada, sem policy, sem permissão para `anon` e `authenticated`): `bling_conexoes` (credenciais e tokens cifrados com `fn_encrypt_oauth`; conta do Bling única entre conexões não desconectadas), `bling_estado` (fase, `geracao`, aluguel, mapas, cursores, uso), `bling_compradores` (único por organização + conta + `doc_hash`), `bling_comprador_contatos` (cada contato do Bling pertence a um comprador), `bling_pedidos` (fonte da classificação; `orders` é a projeção), `bling_marcas` (HMAC com sal por linha do documento de quem foi anonimizado), `bling_envios_ao_funil` (fila do "Levar ao funil"), `bling_execucoes` (log das fases, sem dado pessoal) e `bling_instalacao` (uma linha, teto de chamadas ao `/oauth/token` da instalação). Funções novas: `fn_bling_regravar_marcacoes(org, contato, novas)` troca só as marcações `mkt`/`mkt:*`, numa instrução, e só quando o conjunto muda; `fn_bling_documento_marcado(org, doc_hash)` responde se o documento pertence a um titular anonimizado; `fn_bling_reservar_token(teto)` reserva, num UPDATE só, uma chamada ao `/oauth/token` dentro do teto de 60 s da instalação; o gatilho `trg_bling_ao_anonimizar` (`after update of is_anonymized` em `contacts`) deixa o comprador ignorado para sempre, apaga CPF, CNPJ, nome, agregados e as linhas de `bling_pedidos`, e troca o `doc_hash` pela marca. Nenhuma função faz HTTP. Idempotente; espelho no apêndice do `supabase/baseline.sql`, antes da VARREDURA anon e fora da janela 9243→VARREDURA. Gate: `tests/invariants/bling-compradores.test.ts`.
 
 -- =====================================================================
 -- MP1 — Compradores dos marketplaces (Bling), parte A.
@@ -337,5 +337,22 @@ drop trigger if exists trg_bling_ao_anonimizar on public.contacts;
 create trigger trg_bling_ao_anonimizar after update of is_anonymized on public.contacts
   for each row when (new.is_anonymized and not old.is_anonymized)
   execute function public.fn_bling_ao_anonimizar();
+
+-- ── 13. Teto da instalação no /oauth/token, atômico ────────────────────
+-- Uma chamada ao `/oauth/token` só sai se couber no teto da janela de 60 s da
+-- instalação (D2: o Bling bloqueia o IP depois de 20 em 60 s). Um UPDATE só,
+-- com o RETURNING dizendo se coube.
+create or replace function public.fn_bling_reservar_token(p_teto integer)
+returns boolean language sql security definer
+set search_path = public, pg_temp as $fn$
+  update public.bling_instalacao
+     set janela_inicio = case when janela_inicio < now() - interval '60 seconds' then now() else janela_inicio end,
+         chamadas_token = case when janela_inicio < now() - interval '60 seconds' then 1 else chamadas_token + 1 end
+   where id = 1
+     and (janela_inicio < now() - interval '60 seconds' or chamadas_token < p_teto)
+  returning true;
+$fn$;
+revoke all on function public.fn_bling_reservar_token(integer) from public, anon, authenticated;
+grant execute on function public.fn_bling_reservar_token(integer) to service_role;
 
 notify pgrst, 'reload schema';

@@ -373,6 +373,11 @@ const schema = z.object({
   // só a aceita em loopback E com o próprio app em loopback: numa VPS ela é
   // ignorada, com log. Vazio = as URLs oficiais do provedor.
   COBRANCA_API_BASE_URL_TESTE: z.string().optional().default(""),
+  // Endereço de TESTE do Bling. Existe só para o Bling simulado do e2e da MP1
+  // (tests/e2e/fixtures/bling-simulado.ts). Quem lê é `enderecosDoBling()`
+  // (lib/bling/constantes.ts), que só a aceita em loopback E com o próprio app em
+  // loopback: numa VPS ela é ignorada, com log. Vazio = os endereços oficiais.
+  BLING_API_BASE_URL_TESTE: z.string().optional().default(""),
   // Só para o e2e da F3 (critério 208): `simulado` faz a conferência do emissor
   // de um provedor de entrada próprio responder "de pé" sem ir à rede. Quem lê é
   // `emissorSimuladoParaTeste()` (lib/auth/provedores-proprios.ts), que só a aceita

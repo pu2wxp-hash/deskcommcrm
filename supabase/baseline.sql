@@ -84707,6 +84707,23 @@ create trigger trg_bling_ao_anonimizar after update of is_anonymized on public.c
   for each row when (new.is_anonymized and not old.is_anonymized)
   execute function public.fn_bling_ao_anonimizar();
 
+-- ── 13. Teto da instalação no /oauth/token, atômico ────────────────────
+-- Uma chamada ao `/oauth/token` só sai se couber no teto da janela de 60 s da
+-- instalação (D2: o Bling bloqueia o IP depois de 20 em 60 s). Um UPDATE só,
+-- com o RETURNING dizendo se coube.
+create or replace function public.fn_bling_reservar_token(p_teto integer)
+returns boolean language sql security definer
+set search_path = public, pg_temp as $fn$
+  update public.bling_instalacao
+     set janela_inicio = case when janela_inicio < now() - interval '60 seconds' then now() else janela_inicio end,
+         chamadas_token = case when janela_inicio < now() - interval '60 seconds' then 1 else chamadas_token + 1 end
+   where id = 1
+     and (janela_inicio < now() - interval '60 seconds' or chamadas_token < p_teto)
+  returning true;
+$fn$;
+revoke all on function public.fn_bling_reservar_token(integer) from public, anon, authenticated;
+grant execute on function public.fn_bling_reservar_token(integer) to service_role;
+
 notify pgrst, 'reload schema';
 
 
