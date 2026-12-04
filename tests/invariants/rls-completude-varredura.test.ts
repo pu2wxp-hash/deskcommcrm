@@ -237,6 +237,13 @@ const PROVA_PROPRIA: readonly Excecao[] = [
     razao: "tests/invariants/followup-schema.test.ts — mesmo laço de FOLLOWUP_TABLES.",
   },
   {
+    tabela: "followup_delivery_events",
+    razao:
+      "tests/invariants/followup-turn-bridge.test.ts — " +
+      "«expõe os recibos para a própria organização e reserva as escritas para o sistema» " +
+      "prova isolamento entre duas organizações e veda a escrita pelo usuário autenticado.",
+  },
+  {
     tabela: "user_organizations",
     razao:
       "tests/invariants/gov-1b-team-manager-read.test.ts (\"cross-org: " +
@@ -504,6 +511,15 @@ const PROVA_PROPRIA: readonly Excecao[] = [
       "policy de leitura é `manager`+ (`satisfacao_so_quem_gerencia_select`) " +
       "e o usuário semeado em rls-isolation.test.ts é `agent` — o controle " +
       "positivo falharia por ACERTO ali.",
+  },
+  {
+    tabela: "calendar_appointment_responsibles",
+    razao:
+      "tests/invariants/agenda-responsaveis.test.ts — F.12 (migration 9494, #3067): JWT " +
+      "authenticated de duas organizações; o membro de A lê as linhas da própria organização " +
+      "(controle positivo, pelo menos 1) e o membro de B lê ZERO das de A. A tabela só tem " +
+      "SELECT para authenticated (a escrita é das funções security definer) e a policy é de " +
+      "leitura por organização.",
   },
 ];
 
