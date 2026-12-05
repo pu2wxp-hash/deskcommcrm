@@ -4908,6 +4908,7 @@ lista de aulas; uma aula abre os passos, com o progresso e a "Próxima aula". Sp
 | J80.8 | O agent com a interface simplificada vê o botão numa tela escondida do menu dele, com o aviso de que parte da aula pede administrador | **PASS** — local, 05/12/2026. Evidência: `evidence/f6-aprenda-aqui/kanban-1440-agent-aviso.png` |
 | J80.9 | O texto das aulas não vai para o navegador: 0 arquivos em `.next/static` com três frases únicas das aulas (controle: 2 em `.next/server`, 1 na imagem standalone) | **PASS** — local, 05/12/2026. Evidência: `evidence/f6-aprenda-aqui/aceite-6-bundle.txt` |
 | J80.10 | Capa da Ajuda (`/app/ajuda`) e página da aula (`/app/ajuda/tela`) | **NÃO MEDIDO** — estacionadas até o molde delas ser aprovado (decisão de 05/12/2026) |
+| J80.11 | Cabeçalho do painel legível nas três combinações de cor (com secundária, só principal, sem cor nenhuma) e nos dois temas: selo ≥ 4,5:1 e capelo ≥ 3:1, medidos no navegador; capturas de Conexões, Funis e Inbox com laranja e azul, 1440 e 390 px, claro e escuro | **PASS** — local, 05/12/2026 (menor selo 4,55:1; menor capelo 4,1:1). Evidência: `evidence/f6-aprenda-aqui/contraste/medidas.txt`, `evidence/f6-aprenda-aqui/contraste/com-secundaria-escuro.png`, `evidence/f6-aprenda-aqui/molde/conexoes-1440-escuro-aula.png`, `evidence/f6-aprenda-aqui/molde/inbox-390-claro-lista.png` |
 
 ## Casca — barra lateral durante scroll lock `[P1]`
 
