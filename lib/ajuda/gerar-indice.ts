@@ -97,7 +97,7 @@ export function gerarArquivosDoIndice(raiz: string): { importacoes: string; aula
 
   const aulasPorTela =
     CABECALHO +
-    "//\n// Sem importação nenhuma, de propósito: o botão \"Aprenda aqui\" roda no navegador e não\n" +
+    '//\n// Sem importação nenhuma, de propósito: o botão "Aprenda aqui" roda no navegador e não\n' +
     "// pode puxar o texto do curso para o pacote dele.\n\n" +
     "/** Tela do módulo (`tela` do curso) → número de aulas. Só a `tela`, nunca a `rota` dos passos. */\n" +
     "export const AULAS_POR_TELA: Readonly<Record<string, number>> = {\n" +

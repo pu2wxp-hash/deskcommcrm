@@ -34,9 +34,16 @@ const PROIBIDOS = [
 function resolver(de: string, especificador: string): string | null {
   let base: string;
   if (especificador.startsWith("@/")) base = path.join(RAIZ, especificador.slice(2));
-  else if (especificador.startsWith(".")) base = path.resolve(path.dirname(path.join(RAIZ, de)), especificador);
+  else if (especificador.startsWith("."))
+    base = path.resolve(path.dirname(path.join(RAIZ, de)), especificador);
   else return null; // pacote do node_modules
-  for (const c of [base, `${base}.ts`, `${base}.tsx`, path.join(base, "index.ts"), path.join(base, "index.tsx")]) {
+  for (const c of [
+    base,
+    `${base}.ts`,
+    `${base}.tsx`,
+    path.join(base, "index.ts"),
+    path.join(base, "index.tsx"),
+  ]) {
     if (fs.existsSync(c) && fs.statSync(c).isFile()) return path.relative(RAIZ, c);
   }
   return null;
@@ -46,7 +53,9 @@ function resolver(de: string, especificador: string): string | null {
 function importsDeValor(arquivo: string): string[] {
   const fonte = fs.readFileSync(path.join(RAIZ, arquivo), "utf8");
   const saida: string[] = [];
-  for (const m of fonte.matchAll(/^\s*(import|export)\s+(type\s+)?[^;]*?\s+from\s+["']([^"']+)["']/gms)) {
+  for (const m of fonte.matchAll(
+    /^\s*(import|export)\s+(type\s+)?[^;]*?\s+from\s+["']([^"']+)["']/gms,
+  )) {
     if (m[2]) continue;
     saida.push(m[3]!);
   }
@@ -64,7 +73,9 @@ function caminhoAte(proibido: Set<string>): string[] | null {
     if (proibido.has(atual)) return trilha;
     if (atual.endsWith(".json")) continue;
     for (const esp of importsDeValor(atual)) {
-      const alvo = esp.endsWith(".json") ? path.relative(RAIZ, path.join(RAIZ, esp.replace(/^@\//, ""))) : resolver(atual, esp);
+      const alvo = esp.endsWith(".json")
+        ? path.relative(RAIZ, path.join(RAIZ, esp.replace(/^@\//, "")))
+        : resolver(atual, esp);
       if (!alvo || visto.has(alvo)) continue;
       if (alvo.startsWith("curso/licoes/")) return [...trilha, alvo];
       visto.add(alvo);

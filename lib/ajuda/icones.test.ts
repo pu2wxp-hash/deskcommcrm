@@ -34,7 +34,14 @@ describe("ícone e cor das aulas", () => {
   });
 
   it("a cor sai da posição, na paleta da spec, e se repete depois da sexta", () => {
-    expect(CORES_DAS_AULAS).toEqual(["#2563eb", "#7c3aed", "#0f766e", "#c2410c", "#b45309", "#be185d"]);
+    expect(CORES_DAS_AULAS).toEqual([
+      "#2563eb",
+      "#7c3aed",
+      "#0f766e",
+      "#c2410c",
+      "#b45309",
+      "#be185d",
+    ]);
     expect(corDaAula(0)).toBe("#2563eb");
     expect(corDaAula(6)).toBe("#2563eb");
     expect(corDaAula(8)).toBe("#0f766e");

@@ -42,7 +42,9 @@ const BOTAO = "<AprendaAqui />";
 const ONDE_MORA: Record<string, readonly string[]> = {
   "/app/settings/atualizacao": ["app/app/settings/atualizacao/_components/UpdatePanel.tsx"],
   "/app/settings/tenant/proposals": ["app/app/settings/tenant/proposals/_client.tsx"],
-  "/app/settings/tenant/proposals/modelos": ["app/app/settings/tenant/proposals/modelos/_client.tsx"],
+  "/app/settings/tenant/proposals/modelos": [
+    "app/app/settings/tenant/proposals/modelos/_client.tsx",
+  ],
   "/app/agenda": ["app/app/agenda/_client.tsx"],
   "/app/campaigns": ["app/app/campaigns/_client.tsx"],
   "/app/calls": ["app/app/calls/_client.tsx"],
@@ -90,7 +92,9 @@ describe("o botão Aprenda aqui cobre as telas do curso", () => {
   it("o mapa gerado tem as telas (controle positivo)", () => {
     // Zero rota é indistinguível de "está tudo em ordem".
     expect(rotas.length).toBeGreaterThanOrEqual(60);
-    expect(rotas).toEqual(expect.arrayContaining(["/app/connections", "/app/kanban", "/app/inbox"]));
+    expect(rotas).toEqual(
+      expect.arrayContaining(["/app/connections", "/app/kanban", "/app/inbox"]),
+    );
   });
 
   it("o CabecalhoDaSubTela põe o botão, e só quando o título é dele", () => {

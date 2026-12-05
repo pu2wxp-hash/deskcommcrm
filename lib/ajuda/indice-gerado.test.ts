@@ -28,7 +28,9 @@ describe("arquivos gerados do índice da Ajuda", () => {
   it("reprova quando o diretório do curso muda sem regerar", () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ajuda-indice-"));
     try {
-      fs.cpSync(path.join(raiz, "curso", "licoes"), path.join(tmp, "curso", "licoes"), { recursive: true });
+      fs.cpSync(path.join(raiz, "curso", "licoes"), path.join(tmp, "curso", "licoes"), {
+        recursive: true,
+      });
       fs.mkdirSync(path.join(tmp, "app", "app", "nova"), { recursive: true });
       fs.writeFileSync(path.join(tmp, "app", "app", "nova", "page.tsx"), "");
       fs.writeFileSync(
@@ -36,10 +38,12 @@ describe("arquivos gerados do índice da Ajuda", () => {
         JSON.stringify({ id: "zz", titulo: "Nova", tela: "/app/nova", resumo: "r", licoes: [{}] }),
       );
       const { importacoes, aulasPorTela } = gerarArquivosDoIndice(tmp);
-      expect(importacoes).toContain('import m');
+      expect(importacoes).toContain("import m");
       expect(importacoes).toContain("zz-modulo-novo.json");
       expect(aulasPorTela).toContain('"/app/nova": 1');
-      expect(fs.readFileSync(path.join(raiz, ARQUIVO_DAS_IMPORTACOES), "utf8")).not.toBe(importacoes);
+      expect(fs.readFileSync(path.join(raiz, ARQUIVO_DAS_IMPORTACOES), "utf8")).not.toBe(
+        importacoes,
+      );
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

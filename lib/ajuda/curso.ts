@@ -165,7 +165,7 @@ export function indiceDoCurso(): Indice {
  */
 export function moduloDaRota(rotaAtual: string): ModuloDaAjuda | null {
   const { porTela } = indiceDoCurso();
-  const padrao = padraoDaRota(rotaAtual) ?? (rotaAtual.split("?")[0] ?? "");
+  const padrao = padraoDaRota(rotaAtual) ?? rotaAtual.split("?")[0] ?? "";
   const ps = segmentos(padrao);
   for (let n = ps.length; n >= 1; n--) {
     const m = porTela.get("/" + ps.slice(0, n).join("/"));

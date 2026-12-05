@@ -40,5 +40,8 @@ export async function GET(req: Request): Promise<Response> {
       details: lido.error.flatten().fieldErrors,
     });
   }
-  return ok({ modulo: aulasDaTela(lido.data.rota) }, { requestId, headers: { "Cache-Control": "private, max-age=300" } });
+  return ok(
+    { modulo: aulasDaTela(lido.data.rota) },
+    { requestId, headers: { "Cache-Control": "private, max-age=300" } },
+  );
 }

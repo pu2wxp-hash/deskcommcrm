@@ -31,7 +31,11 @@ const semAcento = (s: string) =>
     .toLowerCase();
 
 export function iconeDaAula(titulo: string, id: string): IconeDaAula {
-  const palavras = new Set(semAcento(`${titulo} ${id}`).split(/[^a-z0-9]+/).filter(Boolean));
+  const palavras = new Set(
+    semAcento(`${titulo} ${id}`)
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean),
+  );
   for (const [icone, chaves] of TABELA) {
     if (chaves.some((k) => palavras.has(k))) return icone;
   }
@@ -39,6 +43,14 @@ export function iconeDaAula(titulo: string, id: string): IconeDaAula {
 }
 
 /** A paleta das aulas, pela posição (0 → azul). Só fundo de ícone. */
-export const CORES_DAS_AULAS = ["#2563eb", "#7c3aed", "#0f766e", "#c2410c", "#b45309", "#be185d"] as const;
+export const CORES_DAS_AULAS = [
+  "#2563eb",
+  "#7c3aed",
+  "#0f766e",
+  "#c2410c",
+  "#b45309",
+  "#be185d",
+] as const;
 
-export const corDaAula = (posicao: number): string => CORES_DAS_AULAS[posicao % CORES_DAS_AULAS.length]!;
+export const corDaAula = (posicao: number): string =>
+  CORES_DAS_AULAS[posicao % CORES_DAS_AULAS.length]!;

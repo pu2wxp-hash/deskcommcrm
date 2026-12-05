@@ -36,7 +36,9 @@ import { esperarARevelacaoNasCargas, expect, test, type Page } from "./helpers/t
 test.describe.configure({ mode: "serial", timeout: 120_000 });
 
 const credenciais = credenciaisSupabaseDeTeste();
-const db = createClient(credenciais.url, credenciais.serviceRole, { auth: { persistSession: false } });
+const db = createClient(credenciais.url, credenciais.serviceRole, {
+  auth: { persistSession: false },
+});
 const creds = lerCreds();
 const EVIDENCIA = "evidence/f6-aprenda-aqui";
 const ESPERA = 30_000;
@@ -72,14 +74,20 @@ async function abrir(page: Page, rota: string): Promise<void> {
  * O botão vem depois do `<h1>` da tela e, havendo descrição logo abaixo do
  * título, depois dela também. Mede a ORDEM NO DOCUMENTO, não a presença.
  */
-async function ordemNoCabecalho(page: Page): Promise<{ depoisDoTitulo: boolean; depoisDaDescricao: boolean | null }> {
+async function ordemNoCabecalho(
+  page: Page,
+): Promise<{ depoisDoTitulo: boolean; depoisDaDescricao: boolean | null }> {
   return botao(page).evaluate((b) => {
     const h1 = document.querySelector("main h1, h1");
     if (!h1) return { depoisDoTitulo: false, depoisDaDescricao: null };
-    const segue = (a: Node, z: Node) => Boolean(a.compareDocumentPosition(z) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const segue = (a: Node, z: Node) =>
+      Boolean(a.compareDocumentPosition(z) & Node.DOCUMENT_POSITION_FOLLOWING);
     const irmao = h1.nextElementSibling;
     const descricao = irmao && irmao.tagName === "P" ? irmao : null;
-    return { depoisDoTitulo: segue(h1, b), depoisDaDescricao: descricao ? segue(descricao, b) : null };
+    return {
+      depoisDoTitulo: segue(h1, b),
+      depoisDaDescricao: descricao ? segue(descricao, b) : null,
+    };
   });
 }
 
@@ -96,7 +104,8 @@ let orgId: string;
 test.beforeAll(async ({ browser }) => {
   mkdirSync(EVIDENCIA, { recursive: true });
   const org = await db.from("organizations").select("id").eq("slug", "e2e-test-org").single();
-  if (org.error ?? !org.data) throw org.error ?? new Error('organização "e2e-test-org" não encontrada');
+  if (org.error ?? !org.data)
+    throw org.error ?? new Error('organização "e2e-test-org" não encontrada');
   orgId = (org.data as { id: string }).id;
 
   const admin = await db.auth.admin.getUserById(creds.users.admin!.id);
@@ -110,7 +119,11 @@ test.beforeAll(async ({ browser }) => {
   if (vinculo.error) throw vinculo.error;
   interfaceDoAgenteAntes = (vinculo.data as { interface_settings: unknown }).interface_settings;
 
-  page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale: "pt-BR" });
+  page = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 2,
+    locale: "pt-BR",
+  });
   esperarARevelacaoNasCargas(page);
   await loginComoAdmin(page, creds);
 });
@@ -135,10 +148,13 @@ test("aceite 1: o botão vem depois da descrição, conta as aulas e abre o mód
     await expect(botao(page), rota).toHaveText(new RegExp(`Aprenda aqui\\s*${rotulo(n)}$`));
     const ordem = await ordemNoCabecalho(page);
     expect(ordem.depoisDoTitulo, `${rota}: o botão não vem depois do título`).toBe(true);
-    if (ordem.depoisDaDescricao !== null) expect(ordem.depoisDaDescricao, `${rota}: antes da descrição`).toBe(true);
+    if (ordem.depoisDaDescricao !== null)
+      expect(ordem.depoisDaDescricao, `${rota}: antes da descrição`).toBe(true);
 
     await botao(page).click();
-    await expect(painel(page).getByRole("heading", { level: 2 }), rota).toHaveText(modulo, { timeout: ESPERA });
+    await expect(painel(page).getByRole("heading", { level: 2 }), rota).toHaveText(modulo, {
+      timeout: ESPERA,
+    });
     await expect(page.getByTestId("aprenda-aqui-aula"), rota).toHaveCount(n);
     await page.keyboard.press("Escape");
     await expect(painel(page)).toHaveCount(0);
@@ -146,11 +162,20 @@ test("aceite 1: o botão vem depois da descrição, conta as aulas e abre o mód
 });
 
 test("aceite 1: página de detalhe não tem botão; tela sem módulo também não", async () => {
-  let contato = await db.from("contacts").select("id").eq("organization_id", orgId).limit(1).maybeSingle();
+  let contato = await db
+    .from("contacts")
+    .select("id")
+    .eq("organization_id", orgId)
+    .limit(1)
+    .maybeSingle();
   if (!contato.data) {
     const criado = await db
       .from("contacts")
-      .insert({ organization_id: orgId, display_name: `Aprenda ${Date.now()}`, phone_number: `+55119${Date.now().toString().slice(-8)}` })
+      .insert({
+        organization_id: orgId,
+        display_name: `Aprenda ${Date.now()}`,
+        phone_number: `+55119${Date.now().toString().slice(-8)}`,
+      })
       .select("id")
       .single();
     if (criado.error) throw criado.error;
@@ -176,7 +201,10 @@ test("aceite 8: painel em Conexões — foco, teclado, aula aberta, Próxima e E
   const titulo = dialogo.getByRole("heading", { level: 2 });
   await expect(titulo).toHaveText(`Conexões · ${n} aulas`, { timeout: ESPERA });
   await expect(titulo).toBeFocused();
-  await expect(dialogo.locator("a[href]"), "o painel não tem link: a pessoa já está na tela").toHaveCount(0);
+  await expect(
+    dialogo.locator("a[href]"),
+    "o painel não tem link: a pessoa já está na tela",
+  ).toHaveCount(0);
   const largura = await dialogo.evaluate((el) => el.getBoundingClientRect().width);
   expect(largura).toBe(460);
   await capturar(page, "conexoes-1440-lista");
@@ -208,7 +236,10 @@ test("aceite 8: painel em Conexões — foco, teclado, aula aberta, Próxima e E
     await dialogo.getByRole("button", { name: /^Próxima aula:/ }).click();
     await expect(dialogo.getByText(`Aula ${i} de ${n}`, { exact: true })).toBeVisible();
   }
-  await expect(dialogo.getByRole("button", { name: /^Próxima aula:/ }), "a última aula não tem Próxima").toHaveCount(0);
+  await expect(
+    dialogo.getByRole("button", { name: /^Próxima aula:/ }),
+    "a última aula não tem Próxima",
+  ).toHaveCount(0);
 
   await dialogo.getByRole("button", { name: /Todas as aulas desta tela/ }).click();
   await expect(page.getByTestId("aprenda-aqui-aula")).toHaveCount(n);
@@ -228,36 +259,59 @@ test("aceite 8: carregando, erro com Tentar de novo, 0 aulas e sessão expirada"
   await botao(page).click();
   await expect(page.getByTestId("aprenda-aqui-esqueleto")).toHaveCount(3);
   await expect(painel(page).getByRole("heading", { level: 2 })).toBeVisible();
-  await expect(page.getByTestId("aprenda-aqui-aula")).toHaveCount(AULAS_POR_TELA["/app/kanban"]!, { timeout: ESPERA });
+  await expect(page.getByTestId("aprenda-aqui-aula")).toHaveCount(AULAS_POR_TELA["/app/kanban"]!, {
+    timeout: ESPERA,
+  });
   await page.unroute(LICOES);
 
   // Erro, e "Tentar de novo" com o servidor de volta.
   await page.route(LICOES, (rota) =>
-    rota.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { code: "internal_error", message: "x" } }) }),
+    rota.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ error: { code: "internal_error", message: "x" } }),
+    }),
   );
   await abrir(page, "/app/contacts");
   await botao(page).click();
-  await expect(painel(page).getByText("Não foi possível abrir as aulas agora.")).toBeVisible({ timeout: ESPERA });
+  await expect(painel(page).getByText("Não foi possível abrir as aulas agora.")).toBeVisible({
+    timeout: ESPERA,
+  });
   await page.unroute(LICOES);
   await painel(page).getByRole("button", { name: "Tentar de novo" }).click();
-  await expect(page.getByTestId("aprenda-aqui-aula")).toHaveCount(AULAS_POR_TELA["/app/contacts"]!, { timeout: ESPERA });
+  await expect(page.getByTestId("aprenda-aqui-aula")).toHaveCount(
+    AULAS_POR_TELA["/app/contacts"]!,
+    { timeout: ESPERA },
+  );
 
   // 0 aulas.
   await page.route(LICOES, (rota) =>
-    rota.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: { modulo: null } }) }),
+    rota.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ data: { modulo: null } }),
+    }),
   );
   await abrir(page, "/app/team");
   await botao(page).click();
-  await expect(painel(page).getByText("Ainda não há aulas para esta tela.")).toBeVisible({ timeout: ESPERA });
+  await expect(painel(page).getByText("Ainda não há aulas para esta tela.")).toBeVisible({
+    timeout: ESPERA,
+  });
   await page.unroute(LICOES);
 
   // 401: o aviso de sessão que o produto já mostra, e o painel fecha.
   await page.route(LICOES, (rota) =>
-    rota.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: { code: "unauthenticated", message: "x" } }) }),
+    rota.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ error: { code: "unauthenticated", message: "x" } }),
+    }),
   );
   await abrir(page, "/app/agenda");
   await botao(page).click();
-  await expect(page.getByText("Sessão expirada. Faça login novamente.")).toBeVisible({ timeout: ESPERA });
+  await expect(page.getByText("Sessão expirada. Faça login novamente.")).toBeVisible({
+    timeout: ESPERA,
+  });
   await expect(painel(page)).toHaveCount(0);
   await page.unroute(LICOES);
 });
@@ -322,7 +376,11 @@ test("aceite 7: em espanhol, o aviso de tradução acima do texto em português"
   });
   await seletor.click();
   await page.getByTestId("idioma-es").click();
-  await page.waitForFunction(() => !(window as unknown as { __antes?: boolean }).__antes, undefined, { timeout: ESPERA });
+  await page.waitForFunction(
+    () => !(window as unknown as { __antes?: boolean }).__antes,
+    undefined,
+    { timeout: ESPERA },
+  );
   await expect(seletor).toHaveText("ES", { timeout: ESPERA });
 
   await expect(botao(page)).toHaveText(/Aprende aquí\s*6 clases$/);
@@ -347,13 +405,14 @@ test("aceite 7: em espanhol, o aviso de tradução acima do texto em português"
 test.describe("celular", () => {
   for (const largura of [390, 320]) {
     test(`aceite 5: a ${largura} px o botão cabe e o painel ocupa a tela`, async ({ browser }) => {
-      const cel = await browser.newPage({
+      const opcoes = {
         viewport: { width: largura, height: 844 },
         deviceScaleFactor: 2,
         isMobile: true,
         hasTouch: true,
         locale: "pt-BR",
-      });
+      };
+      const cel = await browser.newPage(opcoes);
       esperarARevelacaoNasCargas(cel);
       await loginComoAdmin(cel, creds);
       for (const [rota, nome] of [
@@ -365,9 +424,10 @@ test.describe("celular", () => {
         const b = await botao(cel).boundingBox();
         expect(b, rota).not.toBeNull();
         expect(b!.x + b!.width, `${rota}: o botão passa da tela`).toBeLessThanOrEqual(largura);
-        expect(await cel.evaluate(() => document.documentElement.scrollWidth), `${rota}: rolagem lateral`).toBeLessThanOrEqual(
-          largura,
-        );
+        expect(
+          await cel.evaluate(() => document.documentElement.scrollWidth),
+          `${rota}: rolagem lateral`,
+        ).toBeLessThanOrEqual(largura);
         if (largura === 390) await capturar(cel, `${nome}-390-fechado`);
         await botao(cel).click();
         await expect(cel.getByTestId("aprenda-aqui-aula").first()).toBeVisible({ timeout: ESPERA });
@@ -383,7 +443,9 @@ test.describe("celular", () => {
   }
 });
 
-test("aceite 2: o agent vê o botão numa tela escondida do menu dele, com o aviso de permissão", async ({ browser }) => {
+test("aceite 2: o agent vê o botão numa tela escondida do menu dele, com o aviso de permissão", async ({
+  browser,
+}) => {
   const r = await db
     .from("user_organizations")
     .update({ interface_settings: { preset: "simplificada", destinos: ["/app/inbox"] } })

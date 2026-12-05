@@ -42,7 +42,15 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from "react";
 import { createPortal } from "react-dom";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
@@ -80,7 +88,9 @@ const estiloDoBotao: CSSProperties = {
   boxShadow: `0 4px 14px color-mix(in srgb, ${DESTAQUE} 45%, transparent)`,
 };
 const estiloDoQuadrado: CSSProperties = { background: DESTAQUE_FG, color: DESTAQUE };
-const estiloDoSelo: CSSProperties = { background: `color-mix(in srgb, ${DESTAQUE_FG} 12%, transparent)` };
+const estiloDoSelo: CSSProperties = {
+  background: `color-mix(in srgb, ${DESTAQUE_FG} 12%, transparent)`,
+};
 
 /** Um painel por vez na página inteira (ai/runs tem dois botões). */
 let painelAbertoNaPagina = false;
@@ -97,9 +107,7 @@ async function pedirModulo(rota: string): Promise<ModuloNoPainel | null> {
 }
 
 type Estado =
-  | { tipo: "carregando" }
-  | { tipo: "erro" }
-  | { tipo: "pronto"; modulo: ModuloNoPainel | null };
+  { tipo: "carregando" } | { tipo: "erro" } | { tipo: "pronto"; modulo: ModuloNoPainel | null };
 
 export function AprendaAqui() {
   const t = useT();
@@ -138,7 +146,7 @@ export function AprendaAqui() {
           "inline-flex items-center border-0 font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring",
           naInbox
             ? "min-h-11 w-full justify-center gap-2 rounded-[11px] px-2 text-sm"
-            : "mt-2.5 min-h-12 w-fit gap-2.5 self-start rounded-xl py-0 pl-2 pr-4 text-base md:rounded-[14px] md:pr-[18px]",
+            : "mt-2.5 min-h-12 w-fit gap-2.5 self-start rounded-xl py-0 pr-4 pl-2 text-base md:rounded-[14px] md:pr-[18px]",
         )}
       >
         <span
@@ -146,7 +154,9 @@ export function AprendaAqui() {
           style={estiloDoQuadrado}
           className={cn(
             "inline-flex shrink-0 items-center justify-center",
-            naInbox ? "size-[26px] rounded-lg" : "size-[30px] rounded-[9px] md:size-[34px] md:rounded-[10px]",
+            naInbox
+              ? "size-[26px] rounded-lg"
+              : "size-[30px] rounded-[9px] md:size-[34px] md:rounded-[10px]",
           )}
         >
           <GraduationCap size={naInbox ? 18 : 20} strokeWidth={2} />
@@ -238,7 +248,9 @@ function Painel({ rota, total, onFechar }: { rota: string; total: number; onFech
     if (e.key !== "Tab" || !caixa.current) return;
     // Foco preso no painel: do último volta ao primeiro, e vice-versa.
     const focaveis = [
-      ...caixa.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'),
+      ...caixa.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+      ),
     ];
     if (focaveis.length === 0) return;
     const primeiro = focaveis[0]!;
@@ -260,7 +272,9 @@ function Painel({ rota, total, onFechar }: { rota: string; total: number; onFech
   const nomeDaTela = modulo?.titulo ?? "";
   const cabecalho = atual
     ? nomeDaTela
-    : [nomeDaTela, n === 1 ? t("1 aula") : t("{n} aulas").replace("{n}", String(n))].filter(Boolean).join(" · ");
+    : [nomeDaTela, n === 1 ? t("1 aula") : t("{n} aulas").replace("{n}", String(n))]
+        .filter(Boolean)
+        .join(" · ");
 
   return createPortal(
     <div className="fixed inset-0 z-[60]" data-testid="aprenda-aqui-painel">
@@ -290,14 +304,17 @@ function Painel({ rota, total, onFechar }: { rota: string; total: number; onFech
               <GraduationCap size={22} strokeWidth={2} />
             </span>
             <div className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-xs font-bold uppercase tracking-[.06em]" style={{ color: DESTAQUE }}>
+              <span
+                className="text-xs font-bold tracking-[.06em] uppercase"
+                style={{ color: DESTAQUE }}
+              >
                 {t("Aprenda aqui")}
               </span>
               <h2
                 id={tituloId}
                 ref={titulo}
                 tabIndex={-1}
-                className="m-0 truncate text-[19px] font-bold leading-tight outline-none"
+                className="m-0 truncate text-[19px] leading-tight font-bold outline-none"
               >
                 {cabecalho || t("Aprenda aqui")}
               </h2>
@@ -308,13 +325,19 @@ function Painel({ rota, total, onFechar }: { rota: string; total: number; onFech
             aria-label={t("Fechar")}
             onClick={onFechar}
             className="flex size-11 shrink-0 items-center justify-center rounded-[11px] border bg-transparent"
-            style={{ borderColor: `color-mix(in srgb, ${ATIVO_TEXTO} 35%, transparent)`, color: "inherit" }}
+            style={{
+              borderColor: `color-mix(in srgb, ${ATIVO_TEXTO} 35%, transparent)`,
+              color: "inherit",
+            }}
           >
             <X size={18} aria-hidden="true" />
           </button>
         </div>
 
-        <div ref={corpo} className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-5 pb-6 pt-[18px]">
+        <div
+          ref={corpo}
+          className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-5 pt-[18px] pb-6"
+        >
           {estado.tipo === "carregando" ? (
             <div aria-busy="true" aria-live="polite" className="flex flex-col gap-2.5">
               <span className="sr-only">{t("Carregando…")}</span>
@@ -338,21 +361,27 @@ function Painel({ rota, total, onFechar }: { rota: string; total: number; onFech
               </button>
             </div>
           ) : aulas.length === 0 ? (
-            <p className="m-0 py-2 text-sm text-muted-foreground">{t("Ainda não há aulas para esta tela.")}</p>
+            <p className="m-0 py-2 text-sm text-muted-foreground">
+              {t("Ainda não há aulas para esta tela.")}
+            </p>
           ) : atual && aula !== null ? (
             <AulaAberta
               aula={atual}
               posicao={aula}
               total={aulas.length}
               proxima={aulas[aula + 1]}
-              mostrarAvisoDePapel={atual.papel === "admin" && !roleAtLeast(activeOrg?.role, "admin")}
+              mostrarAvisoDePapel={
+                atual.papel === "admin" && !roleAtLeast(activeOrg?.role, "admin")
+              }
               semTraducao={idioma !== "pt-BR"}
               onVoltar={() => setAula(null)}
               onProxima={() => setAula(aula + 1)}
             />
           ) : (
             <>
-              <p className="m-0 mb-1 text-sm leading-normal text-muted-foreground">{modulo?.resumo}</p>
+              <p className="m-0 mb-1 text-sm leading-normal text-muted-foreground">
+                {modulo?.resumo}
+              </p>
               {aulas.map((a, i) => (
                 <CartaoDaAula key={a.chave} aula={a} posicao={i} onAbrir={() => setAula(i)} />
               ))}
@@ -365,7 +394,15 @@ function Painel({ rota, total, onFechar }: { rota: string; total: number; onFech
   );
 }
 
-function IconeDaAulaNoQuadrado({ aula, tamanho, className }: { aula: AulaNoPainel; tamanho: number; className: string }) {
+function IconeDaAulaNoQuadrado({
+  aula,
+  tamanho,
+  className,
+}: {
+  aula: AulaNoPainel;
+  tamanho: number;
+  className: string;
+}) {
   const Icone = ICONES[aula.icone];
   return (
     <span
@@ -378,13 +415,20 @@ function IconeDaAulaNoQuadrado({ aula, tamanho, className }: { aula: AulaNoPaine
   );
 }
 
-function CartaoDaAula({ aula, posicao, onAbrir }: { aula: AulaNoPainel; posicao: number; onAbrir: () => void }) {
+function CartaoDaAula({
+  aula,
+  posicao,
+  onAbrir,
+}: {
+  aula: AulaNoPainel;
+  posicao: number;
+  onAbrir: () => void;
+}) {
   const t = useT();
   const k = aula.passos.length;
-  const rotulo = (k === 1 ? t("Aula {n} · 1 passo") : t("Aula {n} · {k} passos").replace("{k}", String(k))).replace(
-    "{n}",
-    String(posicao + 1),
-  );
+  const rotulo = (
+    k === 1 ? t("Aula {n} · 1 passo") : t("Aula {n} · {k} passos").replace("{k}", String(k))
+  ).replace("{n}", String(posicao + 1));
   return (
     <button
       type="button"
@@ -398,7 +442,7 @@ function CartaoDaAula({ aula, posicao, onAbrir }: { aula: AulaNoPainel; posicao:
     >
       <IconeDaAulaNoQuadrado aula={aula} tamanho={24} className="size-11 rounded-xl" />
       <span className="flex min-w-0 flex-col gap-[3px]">
-        <span className="text-xs font-bold uppercase text-muted-foreground">{rotulo}</span>
+        <span className="text-xs font-bold text-muted-foreground uppercase">{rotulo}</span>
         <span className="text-[15px] font-bold">{aula.titulo}</span>
         <span className="text-[13px] leading-[1.45] text-muted-foreground">{aula.objetivo}</span>
       </span>
@@ -439,10 +483,12 @@ function AulaAberta({
       <div className="flex items-center gap-3">
         <IconeDaAulaNoQuadrado aula={aula} tamanho={28} className="size-[52px] rounded-[14px]" />
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-xs font-bold uppercase text-muted-foreground">
-            {t("Aula {n} de {total}").replace("{n}", String(posicao + 1)).replace("{total}", String(total))}
+          <span className="text-xs font-bold text-muted-foreground uppercase">
+            {t("Aula {n} de {total}")
+              .replace("{n}", String(posicao + 1))
+              .replace("{total}", String(total))}
           </span>
-          <h3 className="m-0 text-[19px] font-extrabold leading-tight">{aula.titulo}</h3>
+          <h3 className="m-0 text-[19px] leading-tight font-extrabold">{aula.titulo}</h3>
         </div>
       </div>
       <div
@@ -462,7 +508,10 @@ function AulaAberta({
       ) : null}
       <p className="m-0 text-sm leading-normal text-muted-foreground">{aula.objetivo}</p>
       {mostrarAvisoDePapel ? (
-        <p className="m-0 text-[13px] text-muted-foreground" data-testid="aprenda-aqui-aviso-de-papel">
+        <p
+          className="m-0 text-[13px] text-muted-foreground"
+          data-testid="aprenda-aqui-aviso-de-papel"
+        >
           {t("Parte desta lição pode exigir permissão de administrador")}
         </p>
       ) : null}
