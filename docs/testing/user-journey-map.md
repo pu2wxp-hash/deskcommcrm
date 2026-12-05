@@ -4888,6 +4888,27 @@ são chamados: o que o enriquecimento acharia é semeado por SQL. Evidência em 
 | J79.4 | "Copiar para a ficha": WhatsApp entra em `contact_phones` ("WhatsApp do site"); e-mail vira o e-mail da ficha | **PASS** — local, 03/12/2026, banco fresco do baseline + `next start` (`empresas-enriquecimento.spec.ts`, 3 testes, 8,7 s). Evidência: `evidence/mp1/249-4-copiado-para-a-ficha.png` |
 | J79.5 | O site é editável em "Editar empresa" | **PASS** — local, 03/12/2026, banco fresco do baseline + `next start` (`empresas-enriquecimento.spec.ts`, 3 testes, 8,7 s). Evidência: `evidence/mp1/249-5-site-editado.png` |
 
+## J80 — Botão "Aprenda aqui": as aulas de cada tela, sem sair dela (F6 E1) `[P1]`
+
+Quem opera abre uma tela do CRM e vê, logo abaixo do título e da descrição, o botão "Aprenda aqui"
+com o número de aulas daquela tela. O botão abre um painel lateral (tela cheia no celular) com a
+lista de aulas; uma aula abre os passos, com o progresso e a "Próxima aula". Spec:
+`tests/e2e/aprenda-aqui.spec.ts`, 11 testes, banco fresco do baseline + `next start` (build do
+`d72948c43c`), envs opcionais ausentes. Evidência em `evidence/f6-aprenda-aqui/`.
+
+| # | Jornada | Status |
+|---|---|---|
+| J80.1 | Em 10 telas (Funis, Contatos, Conexões, Agentes, Fontes, Provedores, Funis › config., Equipe, Agenda, Tarefas) o botão vem depois do título e da descrição, conta as aulas do mapa gerado e abre o módulo certo; página de detalhe e tela sem aulas não têm botão | **PASS** — local, 05/12/2026 (`aprenda-aqui.spec.ts`, 7,9 s + 0,8 s) |
+| J80.2 | Conexões: o foco vai ao título do painel, Tab fica preso nele, a aula abre, "Próxima aula" anda, Esc fecha e o foco volta ao botão | **PASS** — local, 05/12/2026. Evidência: `evidence/f6-aprenda-aqui/conexoes-1440-lista.png`, `evidence/f6-aprenda-aqui/conexoes-1440-aula.png` |
+| J80.3 | Estados: carregando (3 esqueletos), erro com "Tentar de novo" que recupera, 0 aulas, e 401 entregue ao aviso do produto com o painel fechado | **PASS** — local, 05/12/2026 (rede interceptada só na rota das aulas) |
+| J80.4 | Com movimento reduzido o painel não anima; sem a preferência, desliza em 200 ms | **PASS** — local, 05/12/2026 |
+| J80.5 | Funis e Inbox a 1440 px (fechado, lista, aula); na Inbox o botão tem a largura da coluna, abaixo de "Iniciar conversa" | **PASS** — local, 05/12/2026. Evidência: `evidence/f6-aprenda-aqui/kanban-1440-lista.png`, `evidence/f6-aprenda-aqui/kanban-1440-aula.png`, `evidence/f6-aprenda-aqui/inbox-1440-lista.png`, `evidence/f6-aprenda-aqui/inbox-1440-aula.png`, `evidence/f6-aprenda-aqui/lado-a-lado/inbox-1440.png` |
+| J80.6 | Tema escuro e espanhol (o aviso de tradução vem acima do texto em português) | **PASS** — local, 05/12/2026. Evidência: `evidence/f6-aprenda-aqui/conexoes-1440-escuro-aula.png`, `evidence/f6-aprenda-aqui/conexoes-1440-espanhol.png` |
+| J80.7 | A 390 e a 320 px o botão cabe na largura e o painel ocupa a tela | **PASS** — local, 05/12/2026. Evidência: `evidence/f6-aprenda-aqui/conexoes-390-lista.png`, `evidence/f6-aprenda-aqui/conexoes-390-aula.png`, `evidence/f6-aprenda-aqui/lado-a-lado/conexoes-390.png` |
+| J80.8 | O agent com a interface simplificada vê o botão numa tela escondida do menu dele, com o aviso de que parte da aula pede administrador | **PASS** — local, 05/12/2026. Evidência: `evidence/f6-aprenda-aqui/kanban-1440-agent-aviso.png` |
+| J80.9 | O texto das aulas não vai para o navegador: 0 arquivos em `.next/static` com três frases únicas das aulas (controle: 2 em `.next/server`, 1 na imagem standalone) | **PASS** — local, 05/12/2026. Evidência: `evidence/f6-aprenda-aqui/aceite-6-bundle.txt` |
+| J80.10 | Capa da Ajuda (`/app/ajuda`) e página da aula (`/app/ajuda/tela`) | **NÃO MEDIDO** — estacionadas até o molde delas ser aprovado (decisão de 05/12/2026) |
+
 ## Casca — barra lateral durante scroll lock `[P1]`
 
 Spec: `tests/e2e/sidebar-scroll-lock.spec.ts`, incluída na parte 8 do CI.

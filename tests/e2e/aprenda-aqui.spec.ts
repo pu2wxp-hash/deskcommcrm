@@ -55,7 +55,7 @@ const TELAS: ReadonlyArray<{ rota: string; modulo: RegExp }> = [
   { rota: "/app/settings/tenant/pipelines", modulo: /./ },
   { rota: "/app/team", modulo: /^Equipe/ },
   { rota: "/app/agenda", modulo: /^Agenda/ },
-  { rota: "/app/settings/atualizacao", modulo: /./ },
+  { rota: "/app/tasks", modulo: /./ }, // botão no TarefasClient (arquivo local)
 ];
 
 const botao = (page: Page) => page.getByTestId("aprenda-aqui");
@@ -67,7 +67,7 @@ function rotulo(n: number): string {
 
 async function abrir(page: Page, rota: string): Promise<void> {
   await page.goto(rota);
-  await expect(botao(page)).toBeVisible({ timeout: ESPERA });
+  await expect(botao(page), `${rota}: sem o botão`).toBeVisible({ timeout: ESPERA });
 }
 
 /**
@@ -76,17 +76,35 @@ async function abrir(page: Page, rota: string): Promise<void> {
  */
 async function ordemNoCabecalho(
   page: Page,
-): Promise<{ depoisDoTitulo: boolean; depoisDaDescricao: boolean | null }> {
-  return botao(page).evaluate((b) => {
-    const h1 = document.querySelector("main h1, h1");
-    if (!h1) return { depoisDoTitulo: false, depoisDaDescricao: null };
+): Promise<{ depoisDoTitulo: boolean; depoisDaDescricao: boolean | null; titulos: string }> {
+  // O botão é buscado AQUI DENTRO, e não pelo locator: um re-render pode
+  // trocar o nó entre o locator achar e o `evaluate` rodar, e para um nó já
+  // desconectado `compareDocumentPosition` devolve uma ordem arbitrária (medido:
+  // 1 reprovação em 3 rodadas em Conexões, com um único <h1>).
+  return page.evaluate(() => {
+    const b = document.querySelector('[data-testid="aprenda-aqui"]');
+    if (!b) return { depoisDoTitulo: false, depoisDaDescricao: null, titulos: "sem botão" };
     const segue = (a: Node, z: Node) =>
       Boolean(a.compareDocumentPosition(z) & Node.DOCUMENT_POSITION_FOLLOWING);
+    // O título da tela é o primeiro <h1> VISÍVEL: o documento pode ter outro
+    // <h1> oculto mais acima (o primeiro run pegou esse e reprovou à toa).
+    const h1 = [...document.querySelectorAll("h1")].find((h) => {
+      const r = h.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(h).visibility !== "hidden";
+    });
+    const titulos = [...document.querySelectorAll("h1")]
+      .map(
+        (h) =>
+          `${JSON.stringify(h.textContent?.trim())}${h === h1 ? "*" : ""}${segue(h, b) ? "<" : ">"}`,
+      )
+      .join(" ");
+    if (!h1) return { depoisDoTitulo: false, depoisDaDescricao: null, titulos };
     const irmao = h1.nextElementSibling;
     const descricao = irmao && irmao.tagName === "P" ? irmao : null;
     return {
       depoisDoTitulo: segue(h1, b),
       depoisDaDescricao: descricao ? segue(descricao, b) : null,
+      titulos,
     };
   });
 }
@@ -147,7 +165,10 @@ test("aceite 1: o botão vem depois da descrição, conta as aulas e abre o mód
     const n = AULAS_POR_TELA[rota]!;
     await expect(botao(page), rota).toHaveText(new RegExp(`Aprenda aqui\\s*${rotulo(n)}$`));
     const ordem = await ordemNoCabecalho(page);
-    expect(ordem.depoisDoTitulo, `${rota}: o botão não vem depois do título`).toBe(true);
+    expect(
+      ordem.depoisDoTitulo,
+      `${rota}: o botão não vem depois do título (${ordem.titulos})`,
+    ).toBe(true);
     if (ordem.depoisDaDescricao !== null)
       expect(ordem.depoisDaDescricao, `${rota}: antes da descrição`).toBe(true);
 
@@ -299,24 +320,31 @@ test("aceite 8: carregando, erro com Tentar de novo, 0 aulas e sessão expirada"
   });
   await page.unroute(LICOES);
 
-  // 401: o aviso de sessão que o produto já mostra, e o painel fecha.
+  // 401: o painel entrega ao `showApiError` do produto e fecha. O corpo é o
+  // que o `proxy.ts` devolve de verdade (`unauthenticated`). Divergência
+  // declarada no PR: a spec fala no aviso "Sessão expirada", mas o toast
+  // compartilhado só usa esse texto para `auth_required`, código que nenhuma
+  // rota emite — para `unauthenticated` ele mostra a mensagem da rota.
   await page.route(LICOES, (rota) =>
     rota.fulfill({
       status: 401,
       contentType: "application/json",
-      body: JSON.stringify({ error: { code: "unauthenticated", message: "x" } }),
+      body: JSON.stringify({
+        error: { code: "unauthenticated", message: "Authentication required" },
+      }),
     }),
   );
   await abrir(page, "/app/agenda");
   await botao(page).click();
-  await expect(page.getByText("Sessão expirada. Faça login novamente.")).toBeVisible({
-    timeout: ESPERA,
-  });
+  await expect(page.getByText("Authentication required")).toBeVisible({ timeout: ESPERA });
   await expect(painel(page)).toHaveCount(0);
   await page.unroute(LICOES);
 });
 
 test("aceite 8: com prefers-reduced-motion o painel não se move", async () => {
+  // A suíte roda com `reducedMotion: "reduce"` (playwright.config.ts). Primeiro
+  // o controle: sem preferência, o painel desliza em 200 ms.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await abrir(page, "/app/connections");
   await botao(page).click();
   const caixa = painel(page);
@@ -324,12 +352,19 @@ test("aceite 8: com prefers-reduced-motion o painel não se move", async () => {
   expect(await caixa.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0.2s");
   await page.keyboard.press("Escape");
 
+  // Com movimento reduzido o painel nasce no lugar: nenhuma animação roda
+  // nele, e a duração é a do bloco global de `app/globals.css` (0.01ms, com
+  // !important por cima do `transition-none` do componente).
   await page.emulateMedia({ reducedMotion: "reduce" });
   await abrir(page, "/app/connections");
   await botao(page).click();
-  expect(await painel(page).evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
+  const medida = await painel(page).evaluate((el) => ({
+    duracao: parseFloat(getComputedStyle(el).transitionDuration),
+    animacoes: el.getAnimations().length,
+  }));
+  expect(medida.duracao).toBeLessThanOrEqual(0.00001);
+  expect(medida.animacoes).toBe(0);
   await page.keyboard.press("Escape");
-  await page.emulateMedia({ reducedMotion: null });
 });
 
 test("capturas a 1440 px: Funis e Inbox (fechado, lista, aula)", async () => {

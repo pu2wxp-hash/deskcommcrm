@@ -1,0 +1,26 @@
+# Aceite 6 — o texto das aulas fica fora do navegador
+build: d72948c43c style(ajuda): prettier nos arquivos novos do Aprenda aqui (BUILD_ID UD1cN7h1CJT7g4GQawwWN)
+
+$ grep -rlF "confere de novo se cada número está funcionando" .next/static | wc -l
+0
+$ grep -rlF "confere de novo se cada número está funcionando" .next/server | wc -l   # controle: o servidor TEM o texto
+2
+$ grep -rlF "confere de novo se cada número está funcionando" .next/standalone/.next/server | wc -l   # a imagem (standalone) leva o texto ao servidor
+1
+
+$ grep -rlF "Renomear, pausar e excluir um número" .next/static | wc -l
+0
+$ grep -rlF "Renomear, pausar e excluir um número" .next/server | wc -l   # controle: o servidor TEM o texto
+2
+$ grep -rlF "Renomear, pausar e excluir um número" .next/standalone/.next/server | wc -l   # a imagem (standalone) leva o texto ao servidor
+1
+
+$ grep -rlF "Proteger o número contra bloqueio" .next/static | wc -l
+0
+$ grep -rlF "Proteger o número contra bloqueio" .next/server | wc -l   # controle: o servidor TEM o texto
+2
+$ grep -rlF "Proteger o número contra bloqueio" .next/standalone/.next/server | wc -l   # a imagem (standalone) leva o texto ao servidor
+1
+
+$ grep -rlF "Aprenda aqui" .next/static | wc -l   # controle: o componente está no bundle
+71
