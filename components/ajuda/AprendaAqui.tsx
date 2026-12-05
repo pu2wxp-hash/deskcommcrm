@@ -81,6 +81,17 @@ const DESTAQUE_FG = "var(--aparencia-secundaria-fg, var(--color-accent-fg))";
 /** O par do item ativo do menu (cabeçalho do painel e "Próxima aula"). */
 const ATIVO = "var(--aparencia-menu-ativo-fundo, var(--color-accent))";
 const ATIVO_TEXTO = "var(--aparencia-menu-ativo-texto, var(--color-accent-fg))";
+/**
+ * Selo "APRENDA AQUI" e quadrado do capelo, sobre o cabeçalho do painel (que é
+ * `ATIVO`). A cor de destaque só entra quando a organização tem secundária: sem
+ * ela, `DESTAQUE` cairia em `--color-accent`, a mesma cor do fundo do
+ * cabeçalho, e o selo sumia (revisão do PR #14). O fallback de `var()` é
+ * exatamente "a variável não existe", e `--aparencia-secundaria` e o `-fg`
+ * nascem juntos (`lib/aparencia/ajustes.ts`).
+ */
+const SELO = `var(--aparencia-secundaria, ${ATIVO_TEXTO})`;
+const QUADRADO_FUNDO = `var(--aparencia-secundaria, color-mix(in srgb, ${ATIVO_TEXTO} 16%, transparent))`;
+const QUADRADO_ICONE = `var(--aparencia-secundaria-fg, ${ATIVO_TEXTO})`;
 
 const estiloDoBotao: CSSProperties = {
   background: DESTAQUE,
@@ -298,15 +309,17 @@ function Painel({ rota, total, onFechar }: { rota: string; total: number; onFech
           <div className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden="true"
+              data-testid="aprenda-aqui-quadrado"
               className="flex size-10 shrink-0 items-center justify-center rounded-[11px]"
-              style={{ background: DESTAQUE, color: DESTAQUE_FG }}
+              style={{ background: QUADRADO_FUNDO, color: QUADRADO_ICONE }}
             >
               <GraduationCap size={22} strokeWidth={2} />
             </span>
             <div className="flex min-w-0 flex-col gap-0.5">
               <span
+                data-testid="aprenda-aqui-selo"
                 className="text-xs font-bold tracking-[.06em] uppercase"
-                style={{ color: DESTAQUE }}
+                style={{ color: SELO }}
               >
                 {t("Aprenda aqui")}
               </span>
