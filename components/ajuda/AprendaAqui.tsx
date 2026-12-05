@@ -314,7 +314,7 @@ function Painel({ rota, total, onFechar }: { rota: string; total: number; onFech
                 id={tituloId}
                 ref={titulo}
                 tabIndex={-1}
-                className="m-0 truncate text-[19px] leading-tight font-bold outline-none"
+                className="m-0 truncate text-[19px] leading-tight font-bold outline-hidden"
               >
                 {cabecalho || t("Aprenda aqui")}
               </h2>

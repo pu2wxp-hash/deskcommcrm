@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { vi } from "vitest";
+
 /**
  * Remove um par de aspas (simples ou duplas) que envolva o valor inteiro —
  * mesma convenção que `hostgator-setup-kit/install.sh` grava no `.env` de
@@ -235,3 +237,18 @@ const { esquecerTudo } = await import("@/lib/auth/cache-curto");
 beforeEach(() => {
   esquecerTudo();
 });
+
+/**
+ * O botão "Aprenda aqui" (`components/ajuda/AprendaAqui.tsx`, F6 E1) entra no
+ * cabeçalho de 65 telas, e muitas delas têm teste de unidade que renderiza o
+ * cliente com um `vi.mock("next/navigation")` próprio, sem `usePathname`. O
+ * botão chama `usePathname`, e o mock do arquivo lança ao ser acessado: a tela
+ * inteira some do teste (medido: 202 casos em 21 arquivos).
+ *
+ * Aqui ele vira nada, para TODO teste de unidade. Nenhum teste de tela testa o
+ * botão; quem o prova é `tests/e2e/aprenda-aqui.spec.ts` (pela tela) e
+ * `tests/unit/aprenda-aqui-cobre-as-telas.test.ts` (que toda tela do curso o
+ * tem). Um teste que queira o botão de verdade usa
+ * `vi.unmock("@/components/ajuda/AprendaAqui")`.
+ */
+vi.mock("@/components/ajuda/AprendaAqui", () => ({ AprendaAqui: () => null }));
