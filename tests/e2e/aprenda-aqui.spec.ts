@@ -30,7 +30,7 @@ import { createClient } from "@supabase/supabase-js";
 
 import { AULAS_POR_TELA } from "../../lib/ajuda/aulas-por-tela.gerado";
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
-import { lerCreds, loginComoAdmin } from "./helpers/login-admin";
+import { lerCreds, loginComoAdmin, type CredsE2E } from "./helpers/login-admin";
 import { esperarARevelacaoNasCargas, expect, test, type Page } from "./helpers/test";
 
 test.describe.configure({ mode: "serial", timeout: 120_000 });
@@ -39,7 +39,9 @@ const credenciais = credenciaisSupabaseDeTeste();
 const db = createClient(credenciais.url, credenciais.serviceRole, {
   auth: { persistSession: false },
 });
-const creds = lerCreds();
+// O `.e2e-creds.json` traz o `id` de cada usuário (outras specs o leem); o tipo
+// do helper só declara o e-mail.
+const creds = lerCreds() as CredsE2E & { users: Record<string, { id: string; email: string }> };
 const EVIDENCIA = "evidence/f6-aprenda-aqui";
 const ESPERA = 30_000;
 const LICOES = "**/api/v1/ajuda/licoes?*";
