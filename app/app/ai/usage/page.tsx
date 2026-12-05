@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
@@ -136,6 +137,7 @@ export default async function AiUsagePage({ searchParams }: PageProps) {
             idioma,
           )}
         </p>
+        <AprendaAqui />
       </header>
       {avisos.length > 0 && (
         <Card

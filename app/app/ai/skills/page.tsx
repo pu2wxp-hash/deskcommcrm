@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -102,6 +103,7 @@ export default async function SkillsPage() {
             idioma,
           )}
         </p>
+        <AprendaAqui />
       </header>
       <SkillsClient initialState={initialState} />
     </div>

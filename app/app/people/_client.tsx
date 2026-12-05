@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { MagnifyingGlass, Plus, UserCircle } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -196,6 +197,7 @@ export function PeopleListClient() {
           <p className="text-sm text-muted-foreground">
             {t("Decisores e contatos — telefones ficam em Contatos.")}
           </p>
+          <AprendaAqui />
         </div>
         <Button onClick={() => setCreateOpen(true)}>
           <Plus className="mr-2 size-4" />

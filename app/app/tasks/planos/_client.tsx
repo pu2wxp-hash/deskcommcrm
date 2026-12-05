@@ -22,6 +22,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -271,6 +272,7 @@ export function PlanosDeTarefa() {
               "Monte a sequência uma vez; a ação Aplicar um plano de tarefas aplica o plano ao negócio.",
             )}
           </p>
+          <AprendaAqui />
         </div>
         <Button
           type="button"

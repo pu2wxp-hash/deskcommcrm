@@ -16,6 +16,7 @@
  * inválido não leva junto o template que era válido.
  */
 
+import { melhorFrenteSobre } from "@/lib/branding/contraste";
 import { ehHexValido, normalizarHex } from "@/lib/branding/rampa";
 
 import { templatePorId } from "./catalogo";
@@ -98,11 +99,18 @@ export function atributosDaAparencia(a: Aparencia): AtributosDaAparencia {
 }
 
 /**
- * A segunda cor como UMA custom property no escopo da organização. O valor só
- * passa se for hex — é o único texto livre da aparência que chega a um
- * `<style>`, e a régua é a mesma do resto da marca (`ehHexValido`).
+ * A segunda cor no escopo da organização. O valor só passa se for hex — é o
+ * único texto livre da aparência que chega a um `<style>`, e a régua é a mesma
+ * do resto da marca (`ehHexValido`).
+ *
+ * Junto vai `--aparencia-secundaria-fg`, a frente legível SOBRE ela
+ * (`melhorFrenteSobre`, a mesma régua de `--color-accent-fg`): quem pinta um
+ * fundo com a segunda cor — o botão "Aprenda aqui" — escreve o texto com ela,
+ * nunca com uma cor fixa. As duas nascem juntas, então não existe organização
+ * com a cor e sem a frente.
  */
 export function cssDaCorSecundaria(hex: string | null): string | null {
   if (!hex || !ehHexValido(hex.trim())) return null;
-  return `body:has([data-marca-org]) {\n  --aparencia-secundaria: ${normalizarHex(hex.trim())};\n}`;
+  const cor = normalizarHex(hex.trim());
+  return `body:has([data-marca-org]) {\n  --aparencia-secundaria: ${cor};\n  --aparencia-secundaria-fg: ${melhorFrenteSobre(cor)};\n}`;
 }

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -53,6 +54,7 @@ export function ProposalsSettingsClient() {
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4 p-6">
       <h1 className="text-xl font-semibold">{t("Propostas")}</h1>
+      <AprendaAqui />
       {enabledSalvo ? (
         <p className="text-sm">
           <Link href="/app/settings/tenant/proposals/modelos" className="underline underline-offset-4">

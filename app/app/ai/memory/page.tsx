@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
@@ -101,6 +102,7 @@ export default async function OrgMemoryPage() {
             idioma,
           )}
         </p>
+        <AprendaAqui />
       </header>
       <OrgMemoryClient
         initialState={initialState}

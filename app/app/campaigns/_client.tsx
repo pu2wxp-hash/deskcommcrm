@@ -9,6 +9,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { EstadoDaCampanha } from "@/components/campanhas/EstadoDaCampanha";
 import { EmptyState } from "@/components/empty";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ export function ListaDeCampanhas() {
           <p className="text-sm text-muted-foreground">
             {t("Escolha o público, escreva a mensagem e acompanhe quem recebeu.")}
           </p>
+          <AprendaAqui />
         </div>
         <div className="flex shrink-0 items-center gap-2">
         <Button variant="outline" asChild>

@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, startTransition } from "react";
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { useT } from "@/hooks/i18n/useT";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -1108,6 +1109,7 @@ function InboxNoEscopo({
         )}
       >
         <BotaoIniciarConversa />
+        <AprendaAqui />
         <InboxFilters
           value={filterValue}
           onChange={setFilterValue}

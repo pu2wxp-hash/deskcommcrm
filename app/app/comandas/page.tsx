@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { moedaDaOrganizacao } from "@/lib/catalogo/moeda-da-org";
@@ -42,6 +43,7 @@ export default async function Page() {
         <p className="text-sm text-text-muted">
           {t("O que foi feito, por quem, e quanto o cliente paga.")}
         </p>
+        <AprendaAqui />
       </div>
       <Comandas
         podeLancar={ROLE_RANK[org.role] >= ROLE_RANK.agent}

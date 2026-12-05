@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { requireAuth } from "@/lib/auth/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 
@@ -36,6 +37,7 @@ export default async function ActivitiesReportPage({
         <p className="text-sm text-muted-foreground">
           {t("O que aconteceu na operação no período — e quanto disso foi a equipe.")}
         </p>
+        <AprendaAqui />
       </header>
 
       <Relatorios abaInicial={abaInicial} />

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { apiClient } from "@/lib/api/client";
 import { useContactTagVocabulary } from "@/hooks/contacts/useContactTagVocabulary";
 import { useT } from "@/hooks/i18n/useT";
@@ -230,6 +231,7 @@ export function ContactsListClient({
           <p className="text-sm text-muted-foreground">
             {t("Customer 360 — busque, filtre e gerencie contatos.")}
           </p>
+          <AprendaAqui />
         </div>
         {/*
           A estrutura é a da main (o "Importar CSV" do PR #313). Os botões

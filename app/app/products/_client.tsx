@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { useT } from "@/hooks/i18n/useT";
 import { Button } from "@/components/ui/button";
@@ -354,6 +355,7 @@ export function ProdutosClient({
       <header className="mb-6">
         <h1 className="text-2xl font-semibold">{textos.titulo}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{textos.subtitulo}</p>
+        <AprendaAqui />
       </header>
 
       {fonteDoFeed}

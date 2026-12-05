@@ -40,6 +40,7 @@ import { TEXTOS_AGENDA_SERVICOS } from "./agenda-servicos";
 import { TEXTOS_PAINEL_GOOGLE_ADS } from "./painel-google-ads";
 import { TEXTOS_BLING } from "./bling";
 import { TEXTOS_ENRIQUECIMENTO } from "./enriquecimento";
+import { TEXTOS_APRENDA_AQUI } from "./aprenda-aqui";
 import { TEXTOS_APARENCIA } from "./aparencia";
 import { TEXTOS_ATALHOS_EXTERNOS } from "./atalhos-externos";
 import { TEXTOS_CONSULTA_DE_ASSINATURAS } from "./consulta-de-assinaturas";
@@ -77,6 +78,7 @@ export const DICIONARIO: Traducoes = {
   ...TEXTOS_PAINEL_GOOGLE_ADS,
   ...TEXTOS_BLING,
   ...TEXTOS_ENRIQUECIMENTO,
+  ...TEXTOS_APRENDA_AQUI,
   "O App ID e o Configuration ID são só números. Copie de novo do painel da Meta.": { es: "El App ID y el Configuration ID son solo números. Cópielos de nuevo del panel de Meta." },
   "Conexão pelo Facebook salva.": { es: "Conexión por Facebook guardada." },
   "Conexão pelo Facebook (Embedded Signup)": { es: "Conexión por Facebook (Embedded Signup)" },

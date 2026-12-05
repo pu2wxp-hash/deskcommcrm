@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { Buildings, CheckCircle, MagnifyingGlass, Plus } from "@/lib/ui/icons";
 import { FormPessoaComContato } from "@/components/crm-b2b/FormPessoaComContato";
 import { PainelDoEnriquecimento } from "@/components/crm-b2b/PainelDoEnriquecimento";
@@ -201,6 +202,7 @@ export function CompaniesListClient() {
           <p className="text-sm text-muted-foreground">
             {t("Cadastro B2B com CNPJ, enriquecido pela Receita Federal e, se ligado, pelo Google Maps e pelo site da empresa.")}
           </p>
+          <AprendaAqui />
         </div>
         <Button onClick={() => setCreateOpen(true)}>
           <Plus className="mr-2 size-4" />

@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { definirFiltroDasTarefas } from "@/app/actions/settings/definirFiltroDasTarefas";
 import { Button } from "@/components/ui/button";
 import {
@@ -197,6 +198,7 @@ export function TarefasClient({
               "O que ficou combinado, com prazo. Tarefa presa a um negócio aparece na linha do tempo dele.",
             )}
           </p>
+          <AprendaAqui />
           {escopoProprio && (
             <p className="mt-1 text-xs text-muted-foreground" data-testid="tarefas-escopo-proprio">
               {escopoProprio === "own"
