@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
@@ -234,6 +235,7 @@ export default async function CredentialsPage() {
             ),
           )}
         </p>
+        <AprendaAqui />
       </header>
       {/* O AVISO DE QUEM NÃO VÊ O PAINEL (#4438). O #1672 decidiu que,
           desligado, o login por assinatura não aparece — e a tela ficava muda:

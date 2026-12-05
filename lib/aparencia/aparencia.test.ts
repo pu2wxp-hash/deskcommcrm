@@ -127,6 +127,19 @@ describe("cssDaCorSecundaria", () => {
     expect(css).toContain("body:has([data-marca-org])");
   });
 
+  it("emite junto a frente legível sobre ela (F6: texto do botão Aprenda aqui ≥ 4,5:1)", () => {
+    // Um laranja médio (o caso em que o branco reprova) e três de teste (clara, média,
+    // escura). Sem secundária o botão usa a cor do template, com `--color-accent-fg`.
+    for (const hex of ["#f97316", "#ffe14d", "#0f766e", "#1e293b"]) {
+      const css = cssDaCorSecundaria(hex)!;
+      const fg = /--aparencia-secundaria-fg: (#[0-9a-f]{6});/.exec(css)?.[1];
+      expect(fg, hex).toBeDefined();
+      expect(razaoDeContraste(fg!, hex), hex).toBeGreaterThanOrEqual(PISOS.texto);
+    }
+    expect(cssDaCorSecundaria("#f97316")).toContain("--aparencia-secundaria-fg: #000000;");
+    expect(cssDaCorSecundaria("#1e293b")).toContain("--aparencia-secundaria-fg: #ffffff;");
+  });
+
   it("sem cor, ou com algo que não é hex, não emite nada", () => {
     expect(cssDaCorSecundaria(null)).toBeNull();
     expect(cssDaCorSecundaria("red;} body{display:none")).toBeNull();

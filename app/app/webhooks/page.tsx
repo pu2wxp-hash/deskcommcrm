@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -33,6 +34,7 @@ export default async function WebhooksPage({
             idioma,
           )}
         </p>
+        <AprendaAqui />
       </header>
       <WebhooksClient abaInicial={abaInicial} />
     </div>

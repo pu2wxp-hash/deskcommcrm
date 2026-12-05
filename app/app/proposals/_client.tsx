@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
@@ -82,6 +83,7 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
           </Button>
         ) : null}
       </header>
+      <AprendaAqui />
 
       {carregando ? (
         <p role="status" className="text-sm text-muted-foreground">

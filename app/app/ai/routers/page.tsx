@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { listSelectableChannels } from "@/lib/channels/selectable";
@@ -60,6 +61,7 @@ export default async function RoutersPage() {
             idioma,
           )}
         </p>
+        <AprendaAqui />
       </header>
       <RoutersClient
         initialState={{ routers: estado.itens }}

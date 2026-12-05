@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { avisoDeVazioDeCasos, lerLiberacaoDeCasos } from "@/lib/ai/cases/liberacao-de-casos";
@@ -40,6 +41,7 @@ export default async function CasesPage() {
               idioma,
             )}
           </p>
+          <AprendaAqui />
         </header>
       } />
     </div>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -130,6 +131,7 @@ export function ModelosDeProposta() {
         <p>
           {t("As propostas estão desligadas para esta organização. Para editar os modelos, ligue as propostas em Configurações › Propostas e salve.")}
         </p>
+        <AprendaAqui />
         <Button asChild variant="outline">
           <Link href="/app/settings/tenant/proposals">{t("Ir para Configurações › Propostas")}</Link>
         </Button>
@@ -142,6 +144,7 @@ export function ModelosDeProposta() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 p-6">
       <h1 className="text-xl font-semibold">{t("Modelos de proposta")}</h1>
+      <AprendaAqui />
 
       {salvo && !faixaFechada ? (
         <p role="status" className="flex items-center justify-between gap-2 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">

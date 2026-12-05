@@ -1,5 +1,6 @@
 "use client";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 
 /**
@@ -147,6 +148,7 @@ export function ExecucoesDeIa() {
             "Tudo que a inteligência artificial fez por aqui — e, quando algo falhou, o que aconteceu e o que fazer.",
           )}
         </p>
+        <AprendaAqui />
       </header>
 
       {/* O resumo responde "está tudo bem?" antes da lista. */}

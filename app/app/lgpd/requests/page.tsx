@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -28,6 +29,7 @@ export default async function LgpdRequestsPage() {
         <p className="text-sm text-muted-foreground">
           {t("Anonimizações e solicitações de dados de titulares. Apenas admins.")}
         </p>
+        <AprendaAqui />
       </header>
       <RequestsTable />
     </div>

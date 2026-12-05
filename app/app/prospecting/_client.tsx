@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { randomId } from "@/lib/random-id";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -978,6 +979,7 @@ export function ProspectingClient() {
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             {t("Encontre empresas, aborde aos poucos e acompanhe quem avança na conversa.")}
           </p>
+          <AprendaAqui />
         </div>
         <Button variant="outline" onClick={() => setSettings((s) => !s)}>
           {t("Configurar busca")}

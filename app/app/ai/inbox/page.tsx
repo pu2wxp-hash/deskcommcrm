@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { podeAdministrarEmpresa } from "@/lib/auth/pode-administrar-empresa";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
@@ -47,6 +48,7 @@ export default async function AgentInboxPage() {
             idioma,
           )}
         </p>
+        <AprendaAqui />
       </header>
       {lembrete && <LembreteDeCasoParado inicial={lembrete} />}
       <AgentInboxList canResolve={canResolve} podeDisparar={ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager} />

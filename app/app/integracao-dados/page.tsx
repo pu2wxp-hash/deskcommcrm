@@ -13,6 +13,7 @@
 import { redirect } from "next/navigation";
 
 import { ListaDeConexoes } from "./_components/ListaDeConexoes";
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import type { ConexaoExternaRow } from "@/hooks/external-db/useConexoesExternas";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
@@ -52,6 +53,7 @@ export default async function IntegracaoDeDadosPage() {
             idioma,
           )}
         </p>
+        <AprendaAqui />
       </header>
       <ListaDeConexoes initialData={conexoes} canWrite={canWrite} />
     </div>

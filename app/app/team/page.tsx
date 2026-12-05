@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { podeCriarPessoaComSenha } from "@/lib/auth/criar-pessoa-com-senha";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -81,6 +82,7 @@ export default async function TeamPage({
           <p className="text-sm text-muted-foreground">
             {t("Gestão de membros, roles e atendimento do tenant.")}
           </p>
+          <AprendaAqui />
         </div>
         {isAdmin ? (
           // DUAS portas para a mesma pergunta ("quem entra na equipe"), lado a

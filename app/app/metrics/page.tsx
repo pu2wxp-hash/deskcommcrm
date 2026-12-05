@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { ROLE_RANK } from "@/lib/auth/types";
@@ -46,6 +47,7 @@ export default async function MetricsPage() {
             ? t("Atrito, funil e desempenho por atendente.")
             : t("Atrito, seu funil e seu desempenho.")}
         </p>
+        <AprendaAqui />
       </header>
 
       {canRead ? (

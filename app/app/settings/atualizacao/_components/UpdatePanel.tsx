@@ -2,6 +2,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -1215,6 +1216,7 @@ function Layout({
         <h1 className="text-2xl font-semibold tracking-tight">
           {titulo ?? t("Atualização do sistema")}
         </h1>
+        <AprendaAqui />
       </header>
       <InstalledVersion />
       {semSmtp ? <AvisoDeSmtp /> : null}

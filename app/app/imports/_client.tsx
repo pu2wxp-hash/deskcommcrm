@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -129,6 +130,7 @@ export function ImportsListClient() {
         <p className="text-sm text-muted-foreground">
           {t("CSV ou XLSX com empresa, CNPJ, pessoa, cargo, telefone e e-mail.")}
         </p>
+        <AprendaAqui />
       </div>
 
       <Card className="flex flex-wrap items-end gap-3 p-4">

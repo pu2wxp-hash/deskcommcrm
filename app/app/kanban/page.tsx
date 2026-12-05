@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { Kanban } from "@/lib/ui/icons";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
@@ -77,6 +78,7 @@ export default async function KanbanPickerPage() {
             gerou o comentário — é uma delas. Todas atualizadas junto. */}
         <h1 className="text-2xl font-semibold tracking-tight">{t("Funis")}</h1>
       </header>
+      <AprendaAqui />
 
       <FunisClient
         funis={funis}

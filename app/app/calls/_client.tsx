@@ -1,4 +1,5 @@
 "use client";
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useState, type FormEvent } from "react";
 
@@ -145,6 +146,7 @@ export function CallsClient() {
           <p className="text-sm text-muted-foreground">
             {t("Histórico de ligações (voz por IA) com transcrição.")}
           </p>
+          <AprendaAqui />
         </div>
         <DialerDialog />
       </header>

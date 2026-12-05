@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { ROLE_RANK } from "@/lib/auth/types";
@@ -30,6 +31,7 @@ export default async function TemplatesPage() {
         <p className="text-sm text-muted-foreground">
           {t("Scripts salvos para responder mais rápido; pessoais ou compartilhados com a equipe.")}
         </p>
+        <AprendaAqui />
       </header>
       <TemplatesClient canShare={canShare} currentUserId={user.id} />
     </div>

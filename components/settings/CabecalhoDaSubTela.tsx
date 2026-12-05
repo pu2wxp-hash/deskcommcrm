@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
@@ -25,6 +26,12 @@ import type { Idioma } from "@/lib/i18n/idiomas";
  *
  * O rótulo sai do dicionário: texto solto no JSX continuaria em português para
  * quem escolheu espanhol.
+ *
+ * ─── O botão "Aprenda aqui" ────────────────────────────────────────────────
+ *
+ * Vem depois do título e da descrição (`children`), e só quando o título é
+ * deste cabeçalho: a subtela cujo `<h1>` mora no `_client` põe o botão lá,
+ * depois do próprio título. O botão some sozinho fora da rota exata da tela.
  */
 export function CabecalhoDaSubTela({
   titulo,
@@ -54,6 +61,7 @@ export function CabecalhoDaSubTela({
       </Link>
       {titulo != null ? <h1 className={tituloClassName}>{titulo}</h1> : null}
       {children}
+      {titulo != null ? <AprendaAqui /> : null}
     </header>
   );
 }

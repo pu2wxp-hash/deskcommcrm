@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { AprendaAqui } from "@/components/ajuda/AprendaAqui";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { supportWriteError } from "@/lib/impersonate/support";
@@ -45,6 +46,7 @@ export default async function ConnectionsPage() {
             idioma,
           )}
         </p>
+        <AprendaAqui />
       </header>
       <ConexoesShell
         wahaConfigured={wahaConfigured}
