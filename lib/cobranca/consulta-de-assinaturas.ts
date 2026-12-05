@@ -199,7 +199,7 @@ export function lerCursor(cursor: string): PosicaoDoCursor | null {
 
 // ─── o retrato ──────────────────────────────────────────────────────────────
 
-/** Uma linha de `fn_parceiro_assinaturas_desde` (migration 9511). */
+/** Uma linha de `fn_parceiro_assinaturas_desde` (migration 9502). */
 export interface LinhaDoRetrato {
   organization_id: string;
   apagada: boolean;

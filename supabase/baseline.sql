@@ -85721,8 +85721,8 @@ do $guarda_identidade$ begin
     for each row execute function public.fn_guarda_identidade_propria();
 end $guarda_identidade$;
 
--- ---- consulta de assinaturas por outro sistema: pago_pela_primeira_vez_em e o retrato (migration 9511, F4) ----
--- Espelho integral da 9511. Fica ANTES da VARREDURA anon porque cria função, e FORA da
+-- ---- consulta de assinaturas por outro sistema: pago_pela_primeira_vez_em e o retrato (migration 9502, F4) ----
+-- Espelho integral da 9502. Fica ANTES da VARREDURA anon porque cria função, e FORA da
 -- janela 9243→VARREDURA (que um invariante compara byte a byte). O porquê inteiro está no
 -- cabeçalho da migration; o gate é tests/invariants/consulta-de-assinaturas.test.ts.
 -- ── 1. "Já pagou alguma vez" passa a ser gravado ─────────────────────────

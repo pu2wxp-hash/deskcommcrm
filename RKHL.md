@@ -50,6 +50,12 @@ recursos que o fork carrega **antes do autor lançar** (lista abaixo). Cada um e
 cherry-pick dos commits de um PR aberto no autor, e sai daqui quando a release do autor que
 o contém chegar pelo sync.
 
+### Número das migrations do fork
+
+O autor cria em média dezenas de migrations por dia, e o número delas (`NNNN`) sobe junto. Uma migration do fork com um número logo acima do teto do autor colide na próxima sincronização: o `manifest-x-migrations.test.ts` reprova quando um número se repete. Foi o que aconteceu com a `9511`, renumerada para `9502` no sync da 1.129.0, em 05/12/2026.
+
+**Regra:** migration nova do fork usa um número que o autor **já passou e deixou vago** (uma lacuna antiga abaixo do teto dele), nunca o teto + 1. Para achar as lacunas: `git ls-tree --name-only <tag do autor> supabase/migrations/`, e escolher uma de meses atrás. Já em uso pelo fork: `9502` e `9510`. Renumerar é barato: o timestamp do nome é o que fixa a ordem, e no self-host o banco nasce do `baseline.sql`, não das migrations.
+
 ### Recursos que o fork adiantou (saem quando o autor lançar)
 
 - **Atalhos externos no menu** ([melgarafael/DeskcommCRM#5436](https://github.com/melgarafael/DeskcommCRM/pull/5436),
@@ -112,7 +118,7 @@ o contém chegar pelo sync.
   Outro sistema gera a chave da instalação (`csa_…`, só o SHA-256 em `platform_config`), escolhe o
   provedor do pacote (um `custom:*` da F3) e desliga; `GET /api/v1/parceiro/assinaturas` e `POST
   .../conferir` entregam o retrato da cobrança que o SPY consulta a cada minuto. O código não diz
-  "RKHL". Arquivos: `supabase/migrations/20261202120000_9511_consulta_de_assinaturas_por_outro_sistema.sql`
+  "RKHL". Arquivos: `supabase/migrations/20261202120000_9502_consulta_de_assinaturas_por_outro_sistema.sql`
   e o apêndice dela no `supabase/baseline.sql` (antes do bloco da 9243), `tests/invariants/consulta-de-assinaturas.test.ts`,
   `lib/cobranca/consulta-de-assinaturas.ts`, `lib/cobranca/sincronizar.ts` (+ teste) e
   `app/api/v1/admin/cobranca/conexao/route.ts` (+ teste) para `pago_pela_primeira_vez_em`,
