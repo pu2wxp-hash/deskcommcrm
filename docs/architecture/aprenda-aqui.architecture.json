@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Aprenda aqui",
+    "subtitle": "O botão no cabeçalho de cada tela com aulas no curso abre o passo a passo daquela tela, sem sair dela (spec F6, E1)",
+    "output": "aprenda-aqui.html",
+    "quality_profile": "standard"
+  },
+  "lanes": [
+    { "id": "humano", "label": "Pessoa" },
+    { "id": "app", "label": "App" },
+    { "id": "build", "label": "Build" },
+    { "id": "curso", "label": "Curso" }
+  ],
+  "mainPath": ["licoes", "gerador", "mapa", "botao", "painel", "rota", "indice"],
+  "nodes": [
+    { "id": "licoes", "lane": "curso", "col": 0, "type": "database", "label": "curso/licoes/*.json", "sublabel": "65 módulos, um por tela; o texto é o do curso, em português" },
+    { "id": "gerador", "lane": "build", "col": 1, "type": "service", "label": "pnpm ajuda:gerar", "sublabel": "lib/ajuda/gerar-indice.ts; teste reprova quando o curso ou app/app mudam sem regerar" },
+    { "id": "importacoes", "lane": "build", "col": 2, "type": "database", "label": "lib/ajuda/curso-importacoes.gerado.ts", "sublabel": "imports estáticos dos 65 JSON + ROTAS_DO_APP; só o servidor importa" },
+    { "id": "mapa", "lane": "build", "col": 2, "type": "database", "label": "lib/ajuda/aulas-por-tela.gerado.ts", "sublabel": "tela → N aulas, sem import: é o que vai ao navegador" },
+    { "id": "botao", "lane": "humano", "col": 3, "type": "ui", "label": "<AprendaAqui /> no cabeçalho", "sublabel": "65 telas + Inbox; CabecalhoDaSubTela com título; só na rota exata; cor --aparencia-secundaria(-fg)" },
+    { "id": "painel", "lane": "humano", "col": 4, "type": "ui", "label": "painel de aulas", "sublabel": "lista → aula aberta → Próxima; carregando, erro, 0 aulas, 401; Esc, foco preso; aviso de papel e de tradução" },
+    { "id": "rota", "lane": "app", "col": 5, "type": "service", "label": "GET /api/v1/ajuda/licoes?rota=", "sublabel": "requireRole viewer; Zod na rota; sem efeito; private max-age=300; passos sem link" },
+    { "id": "indice", "lane": "app", "col": 6, "type": "service", "label": "lib/ajuda/curso.ts + aulas.ts", "sublabel": "moduloDaRota: a rota mais longa com módulo; ícone e cor por aula (lib/ajuda/icones.ts)" },
+    { "id": "cobertura", "lane": "build", "col": 3, "type": "service", "label": "tests/unit/aprenda-aqui-cobre-as-telas.test.ts", "sublabel": "toda tela do mapa chega ao botão; a sincronização com o autor não o apaga em silêncio" }
+  ],
+  "edges": [
+    { "from": "licoes", "to": "gerador" },
+    { "from": "gerador", "to": "importacoes" },
+    { "from": "gerador", "to": "mapa" },
+    { "from": "mapa", "to": "botao" },
+    { "from": "mapa", "to": "cobertura" },
+    { "from": "botao", "to": "painel" },
+    { "from": "painel", "to": "rota" },
+    { "from": "rota", "to": "indice" },
+    { "from": "importacoes", "to": "indice" },
+    { "from": "indice", "to": "painel" }
+  ]
+}

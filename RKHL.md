@@ -131,6 +131,30 @@ o contém chegar pelo sync.
   das duas fica no baseline. **Na VPS:** nada no `.env` — a chave e o provedor vivem no banco,
   pela tela (F4 §7, passo 5).
 
+- **Aprenda aqui (F6 E1)** — do ramo `feat/aprenda-aqui`; fragmento
+  `.changes/aprenda-aqui.md`. **Não há PR no autor** (a spec F6 só leva ao autor depois de
+  E1–E3 no ar). O botão "Aprenda aqui · N aulas" no cabeçalho das telas que têm módulo no curso
+  (`curso/licoes/`) abre o painel com as aulas daquela tela. O código não diz "RKHL": a cor é
+  `--aparencia-secundaria` com a frente `--aparencia-secundaria-fg`. Arquivos:
+  `lib/ajuda/gerar-indice.ts`, `scripts/gerar-indice-da-ajuda.ts` e o script `ajuda:gerar` do
+  `package.json`, os dois gerados `lib/ajuda/curso-importacoes.gerado.ts` e
+  `lib/ajuda/aulas-por-tela.gerado.ts`, `lib/ajuda/curso.ts`, `aulas.ts`, `icones.ts` (+ testes,
+  e `fora-do-navegador.test.ts`), `app/api/v1/ajuda/licoes/route.ts` (+ teste),
+  `components/ajuda/AprendaAqui.tsx`, `lib/aparencia/ajustes.ts` (+ `aparencia.test.ts`),
+  `lib/i18n/aprenda-aqui.ts` e `lib/i18n/dicionario.ts`, `components/settings/CabecalhoDaSubTela.tsx`,
+  `components/inbox/InboxLayout.tsx`, **uma linha `<AprendaAqui />` (e o import) em cada tela** —
+  a lista é a de `tests/unit/aprenda-aqui-cobre-as-telas.test.ts` —,
+  `tests/e2e/aprenda-aqui.spec.ts` (e a linha dela em `.github/workflows/e2e.yml`),
+  `evidence/f6-aprenda-aqui/`, `docs/architecture/aprenda-aqui.architecture.json` e a J80 de
+  `docs/testing/user-journey-map.md`.
+
+  **Em todo sync com o autor:** rodar `pnpm ajuda:gerar` (regerar as importações do curso — o
+  autor muda `curso/licoes/` e `app/app/` com frequência) e completar a cobertura do Aprenda
+  aqui: `pnpm vitest run tests/unit/aprenda-aqui-cobre-as-telas.test.ts lib/ajuda` aponta a tela
+  nova sem botão, a linha que o merge apagou e o gerado desatualizado. Tela nova do autor com
+  módulo no curso ganha a linha `<AprendaAqui />` depois da descrição (ou do `<h1>`). Conflito
+  numa dessas linhas: aceitar a versão do autor e recolocar a linha. **Na VPS:** nada.
+
 Para conferir (troque `vX.Y.Z` pela versão do autor em que o `rkhl` está). A saída lista o
 `RECADO_AO_FORK` de cima **e** os arquivos dos recursos adiantados; nada além deles:
 

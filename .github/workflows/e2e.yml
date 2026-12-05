@@ -1378,6 +1378,11 @@ jobs:
       # devolvendo no fim; cria e apaga a própria empresa e o próprio contato.
       # Não chama Google, BrasilAPI nem site: o que o enriquecimento acharia é
       # semeado, e a tela é que é provada.
+      #
+      # `aprenda-aqui` entrou em 2026-12-05 (spec F6, E1): o botão "Aprenda
+      # aqui" e o painel de aulas, com estados forçados por interceptação da
+      # rota no navegador. Mexe no idioma do e2e-admin e na interface do
+      # vínculo do e2e-agent, e devolve os dois no afterAll.
       SPECS_PARTE_5: >-
         agencias-organizacoes.spec.ts
         extensoes-da-instalacao.spec.ts
@@ -1386,6 +1391,7 @@ jobs:
         provedores-de-entrada-proprios.spec.ts
         consulta-de-assinaturas.spec.ts
         empresas-enriquecimento.spec.ts
+        aprenda-aqui.spec.ts
         admin-gestao-de-tenants.spec.ts
         agenda-primeira-pintura-no-fuso.spec.ts
         agenda-portao-de-hidratacao.spec.ts
