@@ -82,14 +82,22 @@ const DESTAQUE_FG = "var(--aparencia-secundaria-fg, var(--color-accent-fg))";
 const ATIVO = "var(--aparencia-menu-ativo-fundo, var(--color-accent))";
 const ATIVO_TEXTO = "var(--aparencia-menu-ativo-texto, var(--color-accent-fg))";
 /**
- * Selo "APRENDA AQUI" e quadrado do capelo, sobre o cabeçalho do painel (que é
+ * Quadrado do capelo e selo "APRENDA AQUI", sobre o cabeçalho do painel (que é
  * `ATIVO`). A cor de destaque só entra quando a organização tem secundária: sem
  * ela, `DESTAQUE` cairia em `--color-accent`, a mesma cor do fundo do
  * cabeçalho, e o selo sumia (revisão do PR #14). O fallback de `var()` é
  * exatamente "a variável não existe", e `--aparencia-secundaria` e o `-fg`
  * nascem juntos (`lib/aparencia/ajustes.ts`).
+ *
+ * O selo é TEXTO e precisa de 4,5:1 contra o cabeçalho. No tema escuro o
+ * cabeçalho vira um tom claro da cor principal, e a secundária por cima dele
+ * mediu 1,06:1 (laranja sobre o azul-claro; `evidence/f6-aprenda-aqui/contraste/`).
+ * Por isso, no escuro, o selo usa a frente do próprio cabeçalho, sempre. O
+ * quadrado não tem esse problema: o capelo é desenhado com `-fg` SOBRE a
+ * secundária, e esse par é legível por construção.
  */
-const SELO = `var(--aparencia-secundaria, ${ATIVO_TEXTO})`;
+const SELO_CLASSE =
+  "text-[color:var(--aparencia-secundaria,var(--aparencia-menu-ativo-texto,var(--color-accent-fg)))] dark:text-[color:var(--aparencia-menu-ativo-texto,var(--color-accent-fg))]";
 const QUADRADO_FUNDO = `var(--aparencia-secundaria, color-mix(in srgb, ${ATIVO_TEXTO} 16%, transparent))`;
 const QUADRADO_ICONE = `var(--aparencia-secundaria-fg, ${ATIVO_TEXTO})`;
 
@@ -318,8 +326,7 @@ function Painel({ rota, total, onFechar }: { rota: string; total: number; onFech
             <div className="flex min-w-0 flex-col gap-0.5">
               <span
                 data-testid="aprenda-aqui-selo"
-                className="text-xs font-bold tracking-[.06em] uppercase"
-                style={{ color: SELO }}
+                className={cn("text-xs font-bold tracking-[.06em] uppercase", SELO_CLASSE)}
               >
                 {t("Aprenda aqui")}
               </span>
