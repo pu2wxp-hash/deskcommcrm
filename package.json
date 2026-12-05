@@ -49,6 +49,7 @@
     "curso:capturar": "tsx curso/capturar.ts",
     "curso:jornadas": "tsx curso/capturar-jornadas.ts",
     "curso:montar": "tsx curso/montar.ts",
+    "ajuda:gerar": "tsx scripts/gerar-indice-da-ajuda.ts",
     "medir:acervo-waha": "tsx scripts/medir-acervo-waha.ts"
   },
   "dependencies": {
