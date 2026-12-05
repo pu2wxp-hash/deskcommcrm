@@ -54,6 +54,10 @@ export type Database = {
           event_name: string;
           event_occurred_at: string | null;
           google_action_id: string | null;
+          google_api: string | null;
+          google_customer_id: string | null;
+          google_destination_explicit: boolean | null;
+          google_login_customer_id: string | null;
           id: string;
           lead_id: string;
           meta_event_name: string | null;
@@ -78,6 +82,10 @@ export type Database = {
           event_name: string;
           event_occurred_at?: string | null;
           google_action_id?: string | null;
+          google_api?: string | null;
+          google_customer_id?: string | null;
+          google_destination_explicit?: boolean | null;
+          google_login_customer_id?: string | null;
           id?: string;
           lead_id: string;
           meta_event_name?: string | null;
@@ -101,6 +109,10 @@ export type Database = {
           event_name?: string;
           event_occurred_at?: string | null;
           google_action_id?: string | null;
+          google_api?: string | null;
+          google_customer_id?: string | null;
+          google_destination_explicit?: boolean | null;
+          google_login_customer_id?: string | null;
           id?: string;
           lead_id?: string;
           meta_event_name?: string | null;
@@ -5231,6 +5243,7 @@ export type Database = {
           distribution_mode: string | null;
           id: string;
           organization_id: string;
+          sector_id: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -5242,6 +5255,7 @@ export type Database = {
           distribution_mode?: string | null;
           id?: string;
           organization_id: string;
+          sector_id?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -5252,6 +5266,7 @@ export type Database = {
           distribution_mode?: string | null;
           id?: string;
           organization_id?: string;
+          sector_id?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -5275,6 +5290,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "organizations";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "channel_routing_policies_sector_fkey";
+            columns: ["organization_id", "sector_id"];
+            isOneToOne: false;
+            referencedRelation: "attendant_sectors";
+            referencedColumns: ["organization_id", "id"];
           },
         ];
       };
@@ -9746,6 +9768,8 @@ export type Database = {
           enabled: boolean;
           event_name: string;
           google_action_id: string;
+          google_customer_id: string | null;
+          google_login_customer_id: string | null;
           id: string;
           included_in_conversions: boolean;
           label: string;
@@ -9763,6 +9787,8 @@ export type Database = {
           enabled?: boolean;
           event_name: string;
           google_action_id: string;
+          google_customer_id?: string | null;
+          google_login_customer_id?: string | null;
           id?: string;
           included_in_conversions?: boolean;
           label: string;
@@ -9779,6 +9805,8 @@ export type Database = {
           enabled?: boolean;
           event_name?: string;
           google_action_id?: string;
+          google_customer_id?: string | null;
+          google_login_customer_id?: string | null;
           id?: string;
           included_in_conversions?: boolean;
           label?: string;
@@ -13023,6 +13051,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      platform_microsoft_oauth: {
+        Row: {
+          client_id: string | null;
+          client_secret_encrypted: string | null;
+          id: number;
+          tenant: string | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id?: string | null;
+          client_secret_encrypted?: string | null;
+          id?: number;
+          tenant?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          client_id?: string | null;
+          client_secret_encrypted?: string | null;
+          id?: number;
+          tenant?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
       platform_settings: {
         Row: {
           divulgacao_de_pagamento: string | null;
@@ -15699,6 +15755,16 @@ export type Database = {
         Args: { p_contato: string; p_importacao: string; p_org: string };
         Returns: string;
       };
+      fn_microsoft_calendar_save: {
+        Args: {
+          p_calendar: string;
+          p_end: string;
+          p_items: Json;
+          p_org: string;
+          p_start: string;
+        };
+        Returns: number;
+      };
       fn_previa_historico_analise: {
         Args: { p_importacao: string; p_limite: number; p_org: string };
         Returns: Json;
@@ -17199,6 +17265,17 @@ export type Database = {
           p_mode?: string;
           p_org: string;
           p_reset?: boolean;
+          p_users: string[];
+        };
+        Returns: Json;
+      };
+      fn_set_channel_routing_with_sector: {
+        Args: {
+          p_channel: string;
+          p_default_assignee: string | null;
+          p_mode: string | null;
+          p_org: string;
+          p_sector: string | null;
           p_users: string[];
         };
         Returns: Json;

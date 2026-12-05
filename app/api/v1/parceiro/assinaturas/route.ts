@@ -6,7 +6,7 @@
  * Só leitura, com a chave da INSTALAÇÃO (`csa_…`, nunca `dsk_`) no `Authorization`.
  * O portão (chave, 404/401/429) mora em `./_porta.ts`; o retrato, em
  * `lib/cobranca/consulta-de-assinaturas.ts`; a leitura, na função SQL
- * `fn_parceiro_assinaturas_desde` (migration 9511).
+ * `fn_parceiro_assinaturas_desde` (migration 9502).
  *
  * Só sai no "desde" empresa cujo dono tem a identidade do provedor do pacote
  * (minimização): cliente só deste CRM nunca vai ao parceiro. Ordem e cursor por

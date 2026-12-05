@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { emailDoAdminDaEmpresa } from "@/lib/cobranca/emails";
 
 /**
- * F4 §5.3 — o que o banco entrega à consulta de assinaturas (migration 9511).
+ * F4 §5.3 — o que o banco entrega à consulta de assinaturas (migration 9502).
  *
  * Critério 220 da especificação F4, a parte que é do banco:
  *   - "desde" traz a empresa quando muda a assinatura, a suspensão, entra um
@@ -232,7 +232,7 @@ describe("F4 — o preenchimento das linhas antigas", () => {
   it("só toca provedor = 'asaas' com proximo_vencimento (Stripe e sem vencimento ficam nulos)", () => {
     const planoId = plano();
     const [asaas, stripe, semVencimento] = [empresa(), empresa(), empresa()];
-    const migration = execFileSync("bash", ["-c", "cat supabase/migrations/*_9511_consulta_de_assinaturas_por_outro_sistema.sql"], {
+    const migration = execFileSync("bash", ["-c", "cat supabase/migrations/*_9502_consulta_de_assinaturas_por_outro_sistema.sql"], {
       encoding: "utf8",
     });
     const bloco = migration.slice(migration.indexOf("do $pago_primeira_vez$"), migration.indexOf("end $pago_primeira_vez$;") + "end $pago_primeira_vez$;".length);
@@ -259,7 +259,7 @@ describe("F4 — o preenchimento das linhas antigas", () => {
     const org = empresa();
     sql(`insert into public.cobranca_assinaturas (organization_id, plano_id, estado, provedor, provedor_cliente_id, proximo_vencimento)
          values ('${org}', '${planoId}', 'ativa', 'asaas', 'cus_${org}', now() + interval '20 days');`);
-    sql(execFileSync("bash", ["-c", "cat supabase/migrations/*_9511_consulta_de_assinaturas_por_outro_sistema.sql"], { encoding: "utf8" }));
+    sql(execFileSync("bash", ["-c", "cat supabase/migrations/*_9502_consulta_de_assinaturas_por_outro_sistema.sql"], { encoding: "utf8" }));
     expect(sql(`select pago_pela_primeira_vez_em is null from public.cobranca_assinaturas where organization_id = '${org}';`)).toBe("t");
   });
 });
