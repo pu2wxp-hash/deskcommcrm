@@ -15155,6 +15155,36 @@ export const DICIONARIO: Traducoes = {
     es: "El catálogo sigue solo el feed que publica el sistema de inventario del revendedor: cada 2 horas crea, actualiza y desactiva productos, sin borrar ninguno.",
   },
   "Catálogo por feed": { es: "Catálogo por feed" },
+  // O módulo opcional `confirmacao_por_mensagem`: a linha em /admin/sistema, o
+  // texto em Recursos opcionais e os dois campos da aba Cobrança › Outro sistema.
+  "Confirmação de telefone por mensagem recebida": { es: "Confirmación de teléfono por mensaje recibido" },
+  "Um sistema integrado pela chave da instalação confirma o celular de quem se cadastra nele: a pessoa manda uma frase com um código para um número conectado aqui, e essa mensagem não vira card, campanha nem atendimento.": {
+    es: "Un sistema integrado con la clave de la instalación confirma el celular de quien se registra en él: la persona envía una frase con un código a un número conectado aquí, y ese mensaje no se convierte en tarjeta, campaña ni atención.",
+  },
+  "Ligado, a mensagem que chega ao número de confirmação com a frase e um código de 8 caracteres é anotada e sai do caminho comercial: não vira card, campanha, follow-up nem atendimento, e a conversa volta a ficar encerrada. O sistema integrado pela chave da consulta de assinaturas pergunta pelos códigos e recebe só o número de quem mandou. Nada é enviado de volta. Desligado, essa mensagem entra como qualquer outra e a consulta responde que não há número de confirmação.": {
+    es: "Activado, el mensaje que llega al número de confirmación con la frase y un código de 8 caracteres se anota y sale del camino comercial: no se convierte en tarjeta, campaña, seguimiento ni atención, y la conversación vuelve a quedar cerrada. El sistema integrado con la clave de la consulta de suscripciones pregunta por los códigos y recibe solo el número de quien lo envió. No se envía nada de vuelta. Desactivado, ese mensaje entra como cualquier otro y la consulta responde que no hay número de confirmación.",
+  },
+  "Não cria porta no menu do CRM: o número e a frase são escolhidos no painel da plataforma, em": {
+    es: "No crea entrada en el menú del CRM: el número y la frase se eligen en el panel de la plataforma, en",
+  },
+  "Confirmação do celular por mensagem": { es: "Confirmación del celular por mensaje" },
+  "O outro sistema confirma o celular de quem se cadastra nele pedindo que a pessoa mande uma frase com um código para um número conectado aqui. Essa mensagem não vira card nem atendimento, e nada é respondido. Usa a mesma chave da consulta acima.": { es: "El otro sistema confirma el celular de quien se registra en él pidiendo que la persona envíe una frase con un código a un número conectado aquí. Ese mensaje no se convierte en tarjeta ni en atención, y no se responde nada. Usa la misma clave de la consulta de arriba." },
+  "O recurso está desligado nesta instalação: ligue Confirmação de telefone por mensagem recebida em": { es: "El recurso está desactivado en esta instalación: active Confirmación de teléfono por mensaje recibido en" },
+  "Número de confirmação do cadastro": { es: "Número de confirmación del registro" },
+  "Nenhum número conectado por QR code nesta instalação.": { es: "Ningún número conectado por código QR en esta instalación." },
+  "sem número": { es: "sin número" },
+  "esperando o QR code": { es: "esperando el código QR" },
+  "iniciando": { es: "iniciando" },
+  "parado": { es: "detenido" },
+  "com falha": { es: "con falla" },
+  "Estado da sessão:": { es: "Estado de la sesión:" },
+  "enquanto não estiver conectado, o outro sistema recebe que não há número de confirmação.": { es: "mientras no esté conectado, el otro sistema recibe que no hay número de confirmación." },
+  "Frase de confirmação": { es: "Frase de confirmación" },
+  "A mensagem é reconhecida quando contém esta frase seguida do código de 8 caracteres. Acentos, maiúsculas e espaços não importam.": { es: "El mensaje se reconoce cuando contiene esta frase seguida del código de 8 caracteres. Tildes, mayúsculas y espacios no importan." },
+  "Confirmação salva.": { es: "Confirmación guardada." },
+  "Escolha um número da lista e escreva a frase com até 80 caracteres.": { es: "Elija un número de la lista y escriba la frase con hasta 80 caracteres." },
+  "Escreva a frase de confirmação.": { es: "Escriba la frase de confirmación." },
+  "Escolha um número da lista.": { es: "Elija un número de la lista." },
   "O sistema de estoque da revenda publica a lista de produtos num endereço, e o catálogo acompanha sozinho a cada 2 horas. Produto que sai do feed é desativado, nunca apagado.": {
     es: "El sistema de inventario del revendedor publica la lista de productos en una dirección, y el catálogo la sigue solo cada 2 horas. El producto que sale del feed se desactiva, nunca se borra.",
   },

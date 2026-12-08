@@ -72,6 +72,7 @@ import { origemDoNegocioPeloCanal } from "@/lib/channels/origem-do-negocio";
 import { autorizarContatoParaIA } from "@/lib/ai/elegibilidade/autorizacao";
 import { casarCampanha, lerCampanhas } from "@/lib/ai/elegibilidade/campanha";
 import { lerPessoalDoContato } from "@/lib/contacts/contato-pessoal";
+import type { RemetenteDoEvento } from "@/lib/confirmacao-por-mensagem/regra";
 import { moduloQueAssumeAEntrada } from "@/lib/modulos/desvios-da-entrada";
 import { atenderMenuSemIa } from "@/lib/atendimento/menu/atender";
 import { portasDoMenu } from "@/lib/atendimento/menu/portas";
@@ -149,6 +150,13 @@ export interface EntradaDeMensagem {
    * nascia com `source = 'whatsapp'`.
    */
   canal?: string;
+  /**
+   * Quem mandou, como o próprio evento diz (`jid`, o número que o evento traz para
+   * `@lid`, e se veio encaminhada). Só o canal WAHA preenche; os outros deixam
+   * ausente. Hoje só um desvio lê (`lib/confirmacao-por-mensagem/desvio.ts`), e
+   * nenhum passo daqui ramifica por ele.
+   */
+  remetente?: RemetenteDoEvento;
 }
 
 /**
@@ -264,6 +272,30 @@ export async function aplicarEfeitosPosEntrada(
 }
 
 /**
+ * O que `devolverAoEncerramentoDepoisDaNota` precisa da entrada. Qualquer
+ * `EntradaDeMensagem` serve; o desvio da confirmação por mensagem
+ * (`lib/confirmacao-por-mensagem/desvio.ts`) passa só isto.
+ */
+export type EpisodioParaReencerrar = Pick<
+  EntradaDeMensagem,
+  "organizationId" | "conversationId" | "contactId" | "messageId" | "requestId"
+>;
+
+/** Quem reencerra: vai na auditoria `demanda.encerrada` (motivo e ator próprios de cada caminho). */
+export interface QuemReencerra {
+  motivo: string;
+  ator: string;
+  /** Prefixo do `requestId` da auditoria quando a entrada não traz um. */
+  prefixoDoRequestId: string;
+}
+
+export const REENCERRA_A_SATISFACAO: QuemReencerra = {
+  motivo: "nota_da_pesquisa_de_satisfacao",
+  ator: "pesquisa-de-satisfacao",
+  prefixoDoRequestId: "satisfacao",
+};
+
+/**
  * #4023 · A NOTA NÃO REABRE O ATENDIMENTO.
  *
  * A mensagem do cliente reabre a conversa encerrada ANTES de chegar aqui: o
@@ -299,9 +331,10 @@ export async function aplicarEfeitosPosEntrada(
  * NUNCA lança: a nota já foi gravada; falhar aqui deixa a conversa aberta, que
  * é o comportamento de antes.
  */
-async function devolverAoEncerramentoDepoisDaNota(
+export async function devolverAoEncerramentoDepoisDaNota(
   admin: Admin,
-  entrada: EntradaDeMensagem,
+  entrada: EpisodioParaReencerrar,
+  quem: QuemReencerra = REENCERRA_A_SATISFACAO,
 ): Promise<boolean> {
   if (!entrada.messageId) return false;
   try {
@@ -342,7 +375,7 @@ async function devolverAoEncerramentoDepoisDaNota(
       return false;
     }
 
-    if (c.current_demanda_id) await encerrarDemandaAbertaPelaNota(admin, entrada, c.current_demanda_id);
+    if (c.current_demanda_id) await encerrarDemandaAbertaPelaNota(admin, entrada, c.current_demanda_id, quem);
     return true;
   } catch (err) {
     logger.error("[pos-entrada] reencerrar depois da nota falhou (a conversa segue aberta)", {
@@ -357,8 +390,9 @@ async function devolverAoEncerramentoDepoisDaNota(
 /** A demanda que a nota abriu fecha pela porta do botão "encerrar" (`fn_demanda_encerrar`). */
 async function encerrarDemandaAbertaPelaNota(
   admin: Admin,
-  entrada: EntradaDeMensagem,
+  entrada: EpisodioParaReencerrar,
   demandaId: string,
+  quem: QuemReencerra,
 ): Promise<void> {
   const { data: demanda } = await admin
     .from("demandas")
@@ -390,13 +424,13 @@ async function encerrarDemandaAbertaPelaNota(
     organizationId: entrada.organizationId,
     resourceType: "demanda",
     resourceId: d.id,
-    requestId: entrada.requestId ?? `satisfacao:${entrada.conversationId}`,
+    requestId: entrada.requestId ?? `${quem.prefixoDoRequestId}:${entrada.conversationId}`,
     metadata: {
       desfecho: "nao_procede",
-      motivo: "nota_da_pesquisa_de_satisfacao",
+      motivo: quem.motivo,
       contact_id: entrada.contactId,
       actor_type: "system",
-      actor_id: "pesquisa-de-satisfacao",
+      actor_id: quem.ator,
     },
   });
 }
@@ -416,6 +450,8 @@ async function desviadaPorModulo(admin: Admin, entrada: EntradaDeMensagem): Prom
       contactId: entrada.contactId,
       messageId: entrada.messageId,
       texto: entrada.texto,
+      channelSessionId: entrada.channelSessionId,
+      remetente: entrada.remetente,
     });
     if (!desvio) return false;
 

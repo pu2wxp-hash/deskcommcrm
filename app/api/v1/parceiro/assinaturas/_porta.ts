@@ -6,7 +6,9 @@
  *   2. recurso nunca ligado → 404 (para quem não ligou, a rota não existe);
  *   3. falhas por IP acima do teto → 429 (é quem tenta adivinhar a chave);
  *   4. chave errada, ou desligada pela tela → 401;
- *   5. consultas acima de 120 por minuto → 429.
+ *   5. consultas acima do teto do balde → 429 (120 por minuto na consulta de
+ *      assinaturas; cada rota que reaproveita a porta traz o SEU balde, para uma
+ *      não gastar o limite da outra — a confirmação de celular usa 60).
  *
  * O balde de falhas segue o de `/api/v1/tenants/provision`: conta FALHAS, não
  * chamadas, e sem IP não há balde (um sentinela comum juntaria o atacante e o
@@ -27,11 +29,23 @@ import { createAdminClient } from "@/lib/supabase/admin";
 const FALHAS_POR_MINUTO = 10;
 export const CONSULTAS_POR_MINUTO = 120;
 
+/** O balde de consultas de quem passa pela porta. */
+export interface BaldeDaPorta {
+  nome: string;
+  porMinuto: number;
+}
+
+export const BALDE_DAS_ASSINATURAS: BaldeDaPorta = { nome: "parceiro_assinaturas:consultas", porMinuto: CONSULTAS_POR_MINUTO };
+
 export type Porta =
   | { ok: true; admin: SupabaseClient; config: ConfiguracaoDaConsulta; cabecalhos: Record<string, string> }
   | { ok: false; resposta: Response };
 
-export async function abrirPorta(req: NextRequest, requestId: string): Promise<Porta> {
+export async function abrirPorta(
+  req: NextRequest,
+  requestId: string,
+  baldeDeConsultas: BaldeDaPorta = BALDE_DAS_ASSINATURAS,
+): Promise<Porta> {
   if (chaveNaQuery(req.nextUrl.searchParams)) {
     return {
       ok: false,
@@ -61,10 +75,10 @@ export async function abrirPorta(req: NextRequest, requestId: string): Promise<P
     return { ok: false, resposta: fail("unauthenticated", "Credencial inválida.", 401, { requestId }) };
   }
 
-  const teto = await checkRateLimit("parceiro_assinaturas:consultas", CONSULTAS_POR_MINUTO, 60);
+  const teto = await checkRateLimit(baldeDeConsultas.nome, baldeDeConsultas.porMinuto, 60);
   const cabecalhos = {
-    "X-RateLimit-Limit": String(CONSULTAS_POR_MINUTO),
-    "X-RateLimit-Remaining": String(Math.max(0, CONSULTAS_POR_MINUTO - teto.count)),
+    "X-RateLimit-Limit": String(baldeDeConsultas.porMinuto),
+    "X-RateLimit-Remaining": String(Math.max(0, baldeDeConsultas.porMinuto - teto.count)),
   };
   if (!teto.allowed) {
     return { ok: false, resposta: fail("rate_limited", "Too many requests.", 429, { requestId, headers: { ...cabecalhos, "Retry-After": "60" } }) };

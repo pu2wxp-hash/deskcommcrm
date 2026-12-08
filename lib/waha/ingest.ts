@@ -9,6 +9,7 @@
  * emite `message` E `message.any` para a mesma mensagem (corrida). Ver migration
  * 0027 para o modelo de identidade canônica.
  */
+import type { RemetenteDoEvento } from "@/lib/confirmacao-por-mensagem/regra";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { lancarFalhaDeIngestao } from "@/lib/waha/falha-transitoria";
 
@@ -1079,6 +1080,20 @@ function contextoDoBaileys(p: WahaPayload): Record<string, unknown> | null {
 }
 
 /**
+ * O remetente como o EVENTO o descreve: o `chatId`, o número que o evento traz
+ * junto de um `@lid` (`telefoneAlternativoDe`) e se a mensagem veio encaminhada
+ * (`contextInfo.isForwarded`, no mesmo contexto que `contextoDoBaileys` lê). Nada
+ * aqui consulta a ficha do contato nem a rede.
+ */
+export function remetenteDoEvento(p: WahaPayload, chatId: string): RemetenteDoEvento {
+  return {
+    jid: chatId,
+    telefoneDoEvento: telefoneAlternativoDe(p),
+    encaminhada: contextoDoBaileys(p)?.isForwarded === true,
+  };
+}
+
+/**
  * A CITAÇÃO DO "RESPONDER EM CIMA" (issue #2474): o id da mensagem respondida
  * e, quando vem, o texto citado.
  *
@@ -1395,6 +1410,9 @@ async function handleInbound(
     nomeDoContato: notifyNameOf(p),
     requestId,
     origem: "waha_webhook",
+    // Quem mandou, pelo próprio evento — hoje lido só pelo desvio da confirmação
+    // por mensagem (`lib/confirmacao-por-mensagem/desvio.ts`).
+    remetente: remetenteDoEvento(p, chatId),
   });
 
   // ── POR QUE NÃO SE EMITE `message.received` AQUI ────────────────────────────

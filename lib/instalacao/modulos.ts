@@ -51,7 +51,7 @@ import type pg from "pg";
 import { logger } from "@/lib/logger";
 
 /**
- * `banco_externo`, `fluxos_atendimento`, `propostas`, `crm_b2b`, `cobranca`, `login_codex`, `setores`, `avisos`, `conferir_whatsapp`, `mcp_por_agente`, `cold_call`, `status_whatsapp`, `painel_atendimento`, `reservas_de_lugar`, `link_de_pagamento`, `canal_bot`, `canal_webchat`, `campanha_por_email`, `revisao_por_km`, `agencias` e `catalogo_por_feed` ligam/desligam por uma linha em `platform_config`
+ * `banco_externo`, `fluxos_atendimento`, `propostas`, `crm_b2b`, `cobranca`, `login_codex`, `setores`, `avisos`, `conferir_whatsapp`, `mcp_por_agente`, `cold_call`, `status_whatsapp`, `painel_atendimento`, `reservas_de_lugar`, `link_de_pagamento`, `canal_bot`, `canal_webchat`, `campanha_por_email`, `revisao_por_km`, `agencias`, `catalogo_por_feed` e `confirmacao_por_mensagem` ligam/desligam por uma linha em `platform_config`
  * (ver o resto deste arquivo). `honorarios`, `financeiro`, `lista_de_espera`, `cadencias`, `ouvidoria`, `amigo` e `catalogo_servicos` são MÓDULOS DE TABELA (ADR-0002): a fonte da
  * verdade é `modulos_instalados`, escrita só por `fn_modulo_instalar` (`lib/modulos/service.ts`),
  * nunca por esta tela. Os dois mecanismos convivem na mesma lista porque é isso que
@@ -108,6 +108,12 @@ export const MODULOS_OPCIONAIS = [
   "agencias",
   "catalogo_por_feed",
   "amigo",
+  // Confirmação de telefone por mensagem RECEBIDA: uma integração da instalação
+  // (com a chave da consulta de assinaturas) prova o celular de quem se cadastra
+  // nela pedindo que a pessoa mande um código a um número conectado aqui. O
+  // desvio da entrada tira essa mensagem do caminho comercial. Desligado por
+  // padrão: sem ele, a mensagem com o código é uma mensagem como outra qualquer.
+  "confirmacao_por_mensagem",
 ] as const;
 export type ModuloOpcional = (typeof MODULOS_OPCIONAIS)[number];
 
@@ -145,6 +151,7 @@ export const MODULOS_OPCIONAIS_POR_FLAG = [
   "menu_de_atendimento",
   "agencias",
   "catalogo_por_feed",
+  "confirmacao_por_mensagem",
 ] as const satisfies readonly ModuloOpcional[];
 
 /**
@@ -297,6 +304,13 @@ export const CHAVE_DO_MODULO: Record<(typeof MODULOS_OPCIONAIS_POR_FLAG)[number]
   // rota responde 404, a seção some da tela de Produtos e o cron não lê nenhuma
   // fonte — nem a de quem configurou antes de desligar (`sincronizarFontes`).
   catalogo_por_feed: "MODULO_CATALOGO_POR_FEED",
+
+  // Confirmação de telefone por mensagem recebida (`lib/confirmacao-por-mensagem/`).
+  // Decisão de quem administra o servidor: o número e a frase ficam no painel da
+  // plataforma (Cobrança › Outro sistema), e é a instalação que responde à
+  // integração. Desligado, o desvio não roda e `GET /api/v1/parceiro/celular`
+  // devolve `numero_de_confirmacao: null`.
+  confirmacao_por_mensagem: "MODULO_CONFIRMACAO_POR_MENSAGEM",
 };
 
 const LIGADO = "ligado";
@@ -562,7 +576,7 @@ export const MODULOS_AINDA_NAO_LIGAVEIS: readonly ModuloOpcional[] = ["campanha_
  * Desligado por quem administra o servidor" diria à empresa que ela pode pedir
  * para ser cobrada (spec da cobrança §9).
  */
-export const MODULOS_SO_DA_INSTALACAO: readonly ModuloOpcional[] = ["cobranca", "agencias"];
+export const MODULOS_SO_DA_INSTALACAO: readonly ModuloOpcional[] = ["cobranca", "agencias", "confirmacao_por_mensagem"];
 
 /**
  * Grava a escolha de quem administra a instalação. `semeado_do_env = false`

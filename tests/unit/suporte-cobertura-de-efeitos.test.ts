@@ -54,6 +54,9 @@ it("todo handler mutante do app declara guarda de suporte ou é infraestrutura i
   // (uma lista de ids que não cabe bem na URL), com a chave da INSTALAÇÃO e sem
   // cookie nem ator — a mesma natureza do provisionamento acima.
   if(path==="app/api/v1/parceiro/assinaturas/conferir/route.ts")continue;
+  // A confirmação de telefone por mensagem recebida: o POST /conferir é LEITURA de
+  // tokens, pela mesma porta e chave da INSTALAÇÃO da consulta acima, sem ator.
+  if(path==="app/api/v1/parceiro/celular/conferir/route.ts")continue;
   // Encerrar delegação só revoga a própria sessão, validada por auth.uid/session_id
   // no RPC. Precisa funcionar mesmo depois da revogação da agência.
   if(path==="app/api/v1/agencia/sessao/encerrar/route.ts")continue;

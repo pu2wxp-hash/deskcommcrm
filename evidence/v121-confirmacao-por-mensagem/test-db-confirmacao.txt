@@ -1,0 +1,68 @@
+
+> deskcomm-crm@0.1.0 test:db /home/user/dc-mp1
+> bash scripts/test-db.sh tests/invariants/confirmacao-por-mensagem.test.ts
+
+==> subindo pgvector/pgvector:pg15 como deskcomm-test-db-9090 (worktree /home/user/dc-mp1, branch feat/v121-celular-whatsapp)
+    ✓ publicado em 127.0.0.1:32769
+==> prelude: stubs mínimos do Supabase (roles, auth.uid(), extensions)
+==> conferindo que o banco efêmero é o do PRODUTO (antes do baseline)
+    ✓ definer nova nasce com grant direto a anon (armadilha do produto reproduzida)
+    ✓ tabela nova nasce com DELETE direto para anon, authenticated e service_role
+    ✓ sequence nova nasce com USAGE direto para anon, authenticated e service_role
+==> modo INSTALL: aplicando baseline.sql com ON_ERROR_STOP=1
+ set_config 
+------------
+ 
+(1 row)
+
+psql:<stdin>:4899: WARNING:  wal_level is insufficient to publish logical changes
+HINT:  Set wal_level to "logical" before creating subscriptions.
+     set_config     
+--------------------
+ public, extensions
+(1 row)
+
+    ✓ install ok
+    ✓ molde de aplicação única: inv_baseline_uma_aplicacao
+==> modo UPDATE: re-aplicando baseline.sql COM ON_ERROR_STOP=1 (idempotência de verdade)
+ set_config 
+------------
+ 
+(1 row)
+
+     set_config     
+--------------------
+ public, extensions
+(1 row)
+
+    ✓ update ok (zero erro na re-aplicação)
+==> conferência de isolamento do update.sh (checkout, última release, v1.63.0)
+    ✓ update.sh deste checkout: 211 regras declaradas, todas no banco
+    ✓ update.sh da última release (v1.129.0): 211 regras declaradas, todas no banco
+    ✓ update.sh da v1.63.0 (sem filtro por tabela): 211 regras declaradas, todas no banco
+==> banco `postgres` a partir do molde (o setupFile o recria a cada arquivo)
+==> invariantes: vitest (tests/invariants) — banco novo por ARQUIVO, ordem sorteada
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.db.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.11 /home/user/dc-mp1
+      Running tests with seed "1796699177871"
+
+
+--- explain da conferência (critério 256) ---
+Limit  (cost=55.27..55.28 rows=1 width=40)
+  ->  Sort  (cost=55.27..55.28 rows=1 width=40)
+        Sort Key: created_at
+        ->  Index Scan using idx_messages_org_direction_sent on messages  (cost=0.29..55.26 rows=1 width=40)
+              Index Cond: ((organization_id = 'f05a195e-5be5-4244-b347-164e41469f50'::uuid) AND (direction = 'inbound'::text) AND (sent_at >= (now() - '24:00:00'::interval)))
+              Filter: ((channel_session_id = '1ff74817-1ccd-4bc7-a531-18cb7e2e8492'::uuid) AND (((metadata -> 'confirmacao_por_mensagem'::text) ->> 'token'::text) = 'ABCD2345'::text))
+---
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  03:06:17
+   Duration  16.37s (transform 31ms, setup 371ms, import 31ms, tests 15.84s, environment 0ms)
+
+==> test:db verde
+==> teardown: removendo container deskcomm-test-db-9090

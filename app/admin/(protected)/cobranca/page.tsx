@@ -5,6 +5,7 @@ import { CopiarLinkDePagamento } from "@/components/admin/cobranca/CopiarLinkDeP
 import { provedoresDoAdmin } from "@/lib/auth/provedores-proprios";
 import { requirePlatformAdmin } from "@/lib/auth/requirePlatformAdmin";
 import { lerConfiguracao } from "@/lib/cobranca/consulta-de-assinaturas";
+import { lerConfiguracaoDaConfirmacao, numerosConectadosPorQr } from "@/lib/confirmacao-por-mensagem/configuracao";
 import { toleranciaDias } from "@/lib/cobranca/configuracao";
 import { ROTULO_DO_ERRO, ROTULO_DO_ESTADO } from "@/lib/cobranca/rotulos";
 import { leituraAtrasada, lerVisaoGeral, montarChecklist } from "@/lib/cobranca/visao-geral";
@@ -19,6 +20,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { AbasDaCobranca } from "./_abas";
 import { ABAS_DA_COBRANCA, type AbaDaCobranca } from "./_abas-lista";
 import { ConexaoDaCobranca } from "./_conexao";
+import { ConfirmacaoPorMensagem } from "./_confirmacao-por-mensagem";
 import { OutroSistema } from "./_outro-sistema";
 import { PlanosDaInstalacao, type PlanoDaTela } from "./_planos";
 import { ReguaDaCobranca } from "./_regua";
@@ -62,20 +64,25 @@ export default async function CobrancaPage({ searchParams }: { searchParams: Pro
   const { aba } = await searchParams;
   const inicial: AbaDaCobranca = ABAS_DA_COBRANCA.find((a) => a === aba) ?? "visao-geral";
 
-  const [planos, clientes, visao, tolerancia, consulta, provedoresDoPacote] = await Promise.all([
-    admin.from("cobranca_planos").select(COLUNAS_DO_PLANO).order("nome"),
-    admin
-      .from("organizations")
-      .select(
-        "id, display_name, cobranca_assinaturas!inner(plano_id, plano_agendado_id, estado, trial_ate, prazo_extra_ate, proximo_vencimento, relida_em, ultimo_erro, provedor, vencida_desde, link_de_pagamento)",
-      )
-      .order("display_name"),
-    lerVisaoGeral(admin),
-    toleranciaDias(),
-    // F4 §5.2 (aba "Outro sistema"): leitura que falha LANÇA, como as outras desta página.
-    lerConfiguracao(admin),
-    provedoresDoAdmin(),
-  ]);
+  const [planos, clientes, visao, tolerancia, consulta, provedoresDoPacote, confirmacao, numerosPorQr, confirmacaoLigada] =
+    await Promise.all([
+      admin.from("cobranca_planos").select(COLUNAS_DO_PLANO).order("nome"),
+      admin
+        .from("organizations")
+        .select(
+          "id, display_name, cobranca_assinaturas!inner(plano_id, plano_agendado_id, estado, trial_ate, prazo_extra_ate, proximo_vencimento, relida_em, ultimo_erro, provedor, vencida_desde, link_de_pagamento)",
+        )
+        .order("display_name"),
+      lerVisaoGeral(admin),
+      toleranciaDias(),
+      // F4 §5.2 (aba "Outro sistema"): leitura que falha LANÇA, como as outras desta página.
+      lerConfiguracao(admin),
+      provedoresDoAdmin(),
+      // A confirmação de telefone por mensagem recebida: mesma aba, mesma chave.
+      lerConfiguracaoDaConfirmacao(admin),
+      numerosConectadosPorQr(admin),
+      moduloLigado(admin, "confirmacao_por_mensagem"),
+    ]);
   if (planos.error || clientes.error) {
     throw new Error(`cobrança: leitura falhou (${planos.error?.code ?? clientes.error?.code})`);
   }
@@ -152,14 +159,23 @@ export default async function CobrancaPage({ searchParams }: { searchParams: Pro
           planos: <PlanosDaInstalacao planos={lista} />,
           clientes: clientesDaTela,
           "outro-sistema": (
-            <OutroSistema
-              estado={consulta.estado}
-              provedor={consulta.provedor}
-              provedores={provedoresDoPacote?.map((p) => ({ identificador: p.identificador, nome: p.nome })) ?? null}
-              ultima={consulta.ultima}
-              endereco={`${(env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/+$/, "")}/api/v1/parceiro/assinaturas`}
-              idioma={idioma}
-            />
+            <div className="space-y-4">
+              <OutroSistema
+                estado={consulta.estado}
+                provedor={consulta.provedor}
+                provedores={provedoresDoPacote?.map((p) => ({ identificador: p.identificador, nome: p.nome })) ?? null}
+                ultima={consulta.ultima}
+                endereco={`${(env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/+$/, "")}/api/v1/parceiro/assinaturas`}
+                idioma={idioma}
+              />
+              <ConfirmacaoPorMensagem
+                organizacoes={numerosPorQr}
+                sessaoEscolhida={confirmacao?.channelSessionId ?? null}
+                frase={confirmacao?.frase ?? ""}
+                moduloLigado={confirmacaoLigada}
+                endereco={`${(env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/+$/, "")}/api/v1/parceiro/celular`}
+              />
+            </div>
           ),
         }}
       />
