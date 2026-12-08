@@ -103,6 +103,8 @@ export async function numerosConectadosPorQr(
       "id, organization_id, phone_number, display_name, status, provider, organizations!channel_sessions_organization_id_fkey(display_name)",
     )
     .eq("provider", "waha")
+    // canal arquivado não é oferecido (a mesma regra de listSelectableChannels, que é por empresa)
+    .is("archived_at", null)
     .order("created_at", { ascending: true });
   if (error) throw new Error(`confirmação por mensagem: números ilegíveis (${error.code ?? "?"})`);
   const grupos = new Map<string, OrganizacaoComNumeros>();
@@ -128,4 +130,24 @@ export async function numerosConectadosPorQr(
     grupos.set(linha.organization_id, grupo);
   }
   return [...grupos.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+/**
+ * A sessão escolhida na tela, conferida no servidor: existe, é WAHA e não está arquivada. A organização sai DAQUI,
+ * nunca da tela. `null` = não serve. LANÇA em erro de banco.
+ */
+export async function sessaoParaConfirmacao(
+  admin: SupabaseClient,
+  channelSessionId: string,
+): Promise<{ id: string; organizationId: string } | null> {
+  const { data, error } = await admin
+    .from("channel_sessions")
+    .select("id, organization_id, provider")
+    .eq("id", channelSessionId)
+    .is("archived_at", null)
+    .maybeSingle();
+  if (error) throw new Error(`confirmação por mensagem: sessão ilegível (${error.code ?? "?"})`);
+  const s = data as { id: string; organization_id: string; provider: string | null } | null;
+  if (!s || (s.provider ?? "waha") !== "waha") return null;
+  return { id: s.id, organizationId: s.organization_id };
 }

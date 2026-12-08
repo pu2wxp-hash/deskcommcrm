@@ -9,6 +9,7 @@ import { loadAuthUser } from "@/lib/auth/server";
 import {
   LINHA_DA_CONFIRMACAO,
   lerConfiguracaoDaConfirmacao,
+  sessaoParaConfirmacao,
   valorDaLinha,
 } from "@/lib/confirmacao-por-mensagem/configuracao";
 import { normalizar, TAMANHO_MAXIMO_DA_FRASE } from "@/lib/confirmacao-por-mensagem/regra";
@@ -26,7 +27,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * desligada (a aba só existe com ela ligada).
  *
  * A organização NUNCA vem da tela: sai da própria linha da sessão escolhida, e só
- * sessão conectada por QR (WAHA) é aceita.
+ * sessão conectada por QR (WAHA) e não arquivada é aceita (`sessaoParaConfirmacao`).
  */
 export type ResultadoDaConfirmacao = { ok: true } | { ok: false; erro: string };
 
@@ -77,19 +78,17 @@ export async function salvarConfirmacaoPorMensagem(
     return { ok: false, erro: "Escreva a frase de confirmação." };
 
   const admin = createAdminClient();
-  const { data: sessao, error: erroDaSessao } = await admin
-    .from("channel_sessions")
-    .select("id, organization_id, provider")
-    .eq("id", lido.data.channel_session_id)
-    .maybeSingle();
-  if (erroDaSessao) return { ok: false, erro: FALHOU };
-  const s = sessao as { id: string; organization_id: string; provider: string | null } | null;
-  if (!s || (s.provider ?? "waha") !== "waha")
-    return { ok: false, erro: "Escolha um número da lista." };
+  let s: Awaited<ReturnType<typeof sessaoParaConfirmacao>>;
+  try {
+    s = await sessaoParaConfirmacao(admin, lido.data.channel_session_id);
+  } catch {
+    return { ok: false, erro: FALHOU };
+  }
+  if (!s) return { ok: false, erro: "Escolha um número da lista." };
 
   const antes = await lerConfiguracaoDaConfirmacao(admin).catch(() => null);
   const depois = {
-    organizationId: s.organization_id,
+    organizationId: s.organizationId,
     channelSessionId: s.id,
     frase: lido.data.frase,
   };

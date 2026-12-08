@@ -38,6 +38,7 @@ export async function confirmacaoValendo(
     .select("status, phone_number, provider")
     .eq("organization_id", config.organizationId)
     .eq("id", config.channelSessionId)
+    .is("archived_at", null)
     .maybeSingle();
   if (erroDaSessao)
     throw new Error(`confirmação por mensagem: sessão ilegível (${erroDaSessao.code ?? "?"})`);

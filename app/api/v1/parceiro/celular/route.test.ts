@@ -64,7 +64,7 @@ vi.mock("@/lib/supabase/admin", () => ({
         };
       }
       if (tabela === "channel_sessions") {
-        const q = { eq: () => q, maybeSingle: async () => ({ data: h.sessao, error: null }) };
+        const q = { eq: () => q, is: () => q, maybeSingle: async () => ({ data: h.sessao, error: null }) };
         return { select: () => q };
       }
       if (tabela === "organizations") {
