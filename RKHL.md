@@ -137,6 +137,45 @@ O autor cria em média dezenas de migrations por dia, e o número delas (`NNNN`)
   das duas fica no baseline. **Na VPS:** nada no `.env` — a chave e o provedor vivem no banco,
   pela tela (F4 §7, passo 5).
 
+- **Confirmação de telefone por mensagem recebida (v1.2.1)** — do ramo
+  `feat/v121-celular-whatsapp`; fragmento `.changes/confirmacao-de-telefone-por-mensagem.md`.
+  **Candidato ao autor; o PR no autor não foi aberto** (passa pelo Luciano). Integrações com a
+  chave da instalação (a da consulta de assinaturas) confirmam o celular de quem se cadastra
+  nelas: a pessoa manda uma frase com um código ao número escolhido em Cobrança › Outro sistema;
+  o desvio da entrada anota `{token, numero}` em `messages.metadata` e tira a mensagem do caminho
+  comercial; `GET /api/v1/parceiro/celular` e `POST .../conferir` respondem ao sistema integrado.
+  Módulo `confirmacao_por_mensagem`, desligado por padrão. **Sem migration.** O código não diz
+  "RKHL": a marca vem da frase, que é configuração. Arquivos: `lib/confirmacao-por-mensagem/`
+  (`regra.ts`, `configuracao.ts`, `desvio.ts`, `conferencia.ts` + testes),
+  `app/api/v1/parceiro/celular/` (`route.ts`, `conferir/route.ts`, `_balde.ts`, teste),
+  `app/actions/admin/confirmacaoPorMensagem.ts`, `app/admin/(protected)/cobranca/`
+  (`_confirmacao-por-mensagem.tsx`, `page.tsx`), `lib/audit/actions.ts`, `lib/auth/public-paths.ts`,
+  `lib/i18n/dicionario.ts`, `lib/recursos-opcionais/catalogo.ts`, `app/admin/(protected)/sistema/_form.tsx`,
+  `tests/unit/porta-do-modulo-ligado.test.tsx`, `tests/unit/suporte-cobertura-de-efeitos.test.ts`,
+  `tests/unit/confirmacao-por-mensagem-na-entrada.test.ts`, `lib/waha/ingest-remetente.test.ts`,
+  `tests/invariants/confirmacao-por-mensagem.test.ts`, `tests/e2e/confirmacao-por-mensagem.spec.ts`,
+  `evidence/v121-confirmacao-por-mensagem/`, `docs/architecture/confirmacao-por-mensagem.architecture.json`,
+  `docs/saas/cobranca.md` e a J81 de `docs/testing/user-journey-map.md`.
+
+  **Toque nos arquivos quentes — o que conferir em todo sync com o autor:**
+  - `lib/modulos/desvios-da-entrada.ts`: os campos opcionais `channelSessionId` e `remetente` em
+    `MensagemDeEntrada` e a entrada `confirmacao_por_mensagem` **depois** da Ouvidoria em
+    `DESVIOS_DA_ENTRADA`;
+  - `lib/channels/pos-entrada.ts`: o campo opcional `remetente` em `EntradaDeMensagem`, os dois
+    campos passados em `desviadaPorModulo`, e `devolverAoEncerramentoDepoisDaNota` **exportada**
+    com `quem` (motivo e ator; a satisfação usa `REENCERRA_A_SATISFACAO`, o padrão);
+  - `lib/waha/ingest.ts`: `remetenteDoEvento` e a linha `remetente: remetenteDoEvento(p, chatId)`
+    na chamada de `aplicarEfeitosPosEntrada` em `handleInbound`;
+  - `lib/instalacao/modulos.ts`: `confirmacao_por_mensagem` em `MODULOS_OPCIONAIS`,
+    `MODULOS_OPCIONAIS_POR_FLAG`, `CHAVE_DO_MODULO` e `MODULOS_SO_DA_INSTALACAO`;
+  - `app/api/v1/parceiro/assinaturas/_porta.ts`: o terceiro parâmetro `baldeDeConsultas` (o
+    padrão é o balde de sempre).
+  Conflito numa dessas linhas: aceitar a versão do autor e recolocar o campo ou a linha.
+  `pnpm vitest run lib/confirmacao-por-mensagem tests/unit/confirmacao-por-mensagem-na-entrada.test.ts lib/waha/ingest-remetente.test.ts app/api/v1/parceiro`
+  acusa o que o merge apagou. **No sync com a release do autor que contém o recurso:** resolver a
+  favor do autor, tirar esta entrada e apagar o fragmento. **Na VPS:** nada no `.env`; ligar o
+  módulo em Sistema e escolher número e frase pela tela.
+
 - **Aprenda aqui (F6 E1)** — do ramo `feat/aprenda-aqui`; fragmento
   `.changes/aprenda-aqui.md`. **Não há PR no autor** (a spec F6 só leva ao autor depois de
   E1–E3 no ar). O botão "Aprenda aqui · N aulas" no cabeçalho das telas que têm módulo no curso

@@ -1,0 +1,7 @@
+# pnpm lint — resumo (o log inteiro só tem avisos antigos do repositório; nenhum nos arquivos deste PR)
+  37:5  warning  Unused eslint-disable directive (no problems were reported from 'no-console')
+✖ 872 problems (0 errors, 872 warnings)
+exit=0
+
+# eslint só nos arquivos deste PR
+exit=0

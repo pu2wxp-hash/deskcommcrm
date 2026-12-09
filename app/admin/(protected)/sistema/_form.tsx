@@ -450,6 +450,15 @@ export const MODULOS_NA_TELA: ReadonlyArray<{
     foraDoMenu: "Não cria porta no menu do CRM: ele libera uma seção na tela de Produtos, em",
     painelEm: "/app/products",
   },
+  {
+    modulo: "confirmacao_por_mensagem",
+    id: "modulo-confirmacao-por-mensagem",
+    rotulo: "Confirmação de telefone por mensagem recebida",
+    descricao:
+      "Ligado, a mensagem que chega ao número de confirmação com a frase e um código de 8 caracteres é anotada e sai do caminho comercial: não vira card, campanha, follow-up nem atendimento, e a conversa volta a ficar encerrada. O sistema integrado pela chave da consulta de assinaturas pergunta pelos códigos e recebe só o número de quem mandou. Nada é enviado de volta. Desligado, essa mensagem entra como qualquer outra e a consulta responde que não há número de confirmação.",
+    foraDoMenu: "Não cria porta no menu do CRM: o número e a frase são escolhidos no painel da plataforma, em",
+    painelEm: "/admin/cobranca",
+  },
 ];
 
 /**

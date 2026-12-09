@@ -298,6 +298,37 @@ O contrato, para quem programa o outro sistema (versão 1):
   teste e `ja_pagou`) e `operacao` (`suspensa` e `tipo_de_suspensao`). Nunca vão e-mail, CPF/CNPJ,
   dado do provedor de cobrança nem preço.
 
+### Confirmação do celular por mensagem recebida
+
+O outro sistema pode também confirmar o celular de quem se cadastra **nele**, sem SMS: a pessoa
+manda, do próprio WhatsApp, uma frase com um código para um número conectado aqui, e o número
+confirmado é o de quem mandou. Para isso:
+
+1. Em **Sistema** (área de administração), ligue **Confirmação de telefone por mensagem
+   recebida**. Desligado, nada muda: a mensagem entra como qualquer outra.
+2. Em **Cobrança › Outro sistema**, no quadro **Confirmação do celular por mensagem**, escolha o
+   **Número de confirmação do cadastro** (só números conectados por QR code, agrupados por empresa,
+   com o estado da conexão) e a **Frase de confirmação** (até 80 caracteres; acentos, maiúsculas
+   e espaços não importam). O recomendado é um número só para isso, numa empresa própria, sem
+   agente, roteador, automação nem campanha.
+
+A mensagem reconhecida — a frase seguida de 8 caracteres do código, sem ser encaminhada — é
+anotada e não vira card, campanha, follow-up nem atendimento; se ela foi a única do atendimento,
+a conversa volta a ficar encerrada. **Nada é respondido.**
+
+O contrato, com a mesma chave `csa_…` e a mesma porta (400 para chave na URL, 404 sem chave
+gerada, 401 com chave errada ou desligada — desligar a consulta desliga também a confirmação),
+num limite próprio de **60 consultas por minuto**:
+
+- `GET /api/v1/parceiro/celular` → `{ "numero_de_confirmacao": "+55…" | null }`. `null` quando o
+  recurso está desligado, sem número ou frase, com a conexão fora do ar ou com a empresa do número
+  suspensa.
+- `POST /api/v1/parceiro/celular/conferir` com `{ "tokens": ["XXXXXXXX", …] }` (1 a 200, só o
+  alfabeto `ABCDEFGHJKMNPQRSTUVWXYZ23456789`; fora disso, 400) → `{ "achados": [ { "token",
+  "numero", "recebido_em" } ] }`: só os achados nas últimas 24 h; `numero: null` quer dizer que o
+  número de quem mandou não pôde ser lido; para o mesmo código em duas mensagens, vale a primeira.
+  Nunca vão nome, texto, nem id de mensagem, conversa ou contato.
+
 ## Nota fiscal
 
 O DeskcommCRM **não emite nota fiscal**, com nenhum dos dois provedores. Emitir é obrigação

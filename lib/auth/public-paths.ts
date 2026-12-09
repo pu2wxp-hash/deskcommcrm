@@ -77,6 +77,10 @@ export const PUBLIC_PATHS: RegExp[] = [
   // responde 404 enquanto a chave nunca foi gerada e 401 depois de desligada.
   // Âncora dos dois lados: só a coleção e o `/conferir`, nada abaixo deles.
   /^\/api\/v1\/parceiro\/assinaturas(\/conferir)?$/,
+  // Confirmação de telefone por mensagem recebida: a MESMA porta e a mesma chave
+  // da consulta de assinaturas, com balde próprio (`app/api/v1/parceiro/celular`).
+  // Âncora dos dois lados: só o número e o `/conferir`, nada abaixo deles.
+  /^\/api\/v1\/parceiro\/celular(\/conferir)?$/,
   // Relógio Hobby (GitHub Actions / cron-job.org). Auth é Bearer na própria
   // rota — sem isto o proxy devolve 401 e o follow-up waiting_reply nunca anda.
   /^\/api\/v1\/system\/relogio\/tick$/,

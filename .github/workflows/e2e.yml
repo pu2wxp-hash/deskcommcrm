@@ -1383,6 +1383,12 @@ jobs:
       # aqui" e o painel de aulas, com estados forçados por interceptação da
       # rota no navegador. Mexe no idioma do e2e-admin e na interface do
       # vínculo do e2e-agent, e devolve os dois no afterAll.
+      #
+      # `confirmacao-por-mensagem` entrou em 2026-12-08 (v1.2.1, critério 259):
+      # o número e a frase da confirmação de telefone em Cobrança › Outro
+      # sistema. Fotografa e devolve as linhas da instalação (chave da consulta,
+      # módulo e configuração); cria e apaga as duas organizações e as duas
+      # sessões dela, por SQL. Não chama WAHA.
       SPECS_PARTE_5: >-
         agencias-organizacoes.spec.ts
         extensoes-da-instalacao.spec.ts
@@ -1390,6 +1396,7 @@ jobs:
         atalhos-externos-no-menu.spec.ts
         provedores-de-entrada-proprios.spec.ts
         consulta-de-assinaturas.spec.ts
+        confirmacao-por-mensagem.spec.ts
         empresas-enriquecimento.spec.ts
         aprenda-aqui.spec.ts
         admin-gestao-de-tenants.spec.ts

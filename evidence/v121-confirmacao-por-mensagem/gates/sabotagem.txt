@@ -1,0 +1,41 @@
+# Sabotagens: cada uma muda uma linha do código, roda o teste que a vigia e devolve o arquivo. Todas reprovaram.
+
+## 1. tirar a confirmação da lista de desvios (trocando o módulo)
+exit=1 (esperado ≠0)
+      Tests  4 failed | 1 passed (5)
+ FAIL  |produto| tests/unit/confirmacao-por-mensagem-na-entrada.test.ts > a mensagem de confirmação (critério 254) > a auditoria do reencerramento leva o motivo próprio, não o da satisfação
+ FAIL  |produto| tests/unit/confirmacao-por-mensagem-na-entrada.test.ts > a mensagem de confirmação (critério 254) > anota, encerra de novo e não acorda nada comercial
+ FAIL  |produto| tests/unit/confirmacao-por-mensagem-na-entrada.test.ts > a mensagem de confirmação (critério 254) > com outra mensagem no episódio: anota e não comercializa, mas não encerra o atendimento
+
+## 2. reencerrar com o motivo da satisfação
+exit=1 (esperado ≠0)
+      Tests  1 failed | 4 passed (5)
+ FAIL  |produto| tests/unit/confirmacao-por-mensagem-na-entrada.test.ts > a mensagem de confirmação (critério 254) > a auditoria do reencerramento leva o motivo próprio, não o da satisfação
+
+## 3. aceitar mensagem encaminhada
+exit=1 (esperado ≠0)
+      Tests  1 failed | 15 passed (16)
+ FAIL  |produto| lib/confirmacao-por-mensagem/desvio.test.ts > não assume (caminho de sempre) > encaminhada
+
+## 4. tirar a condição do metadata lido (a escrita apagaria o de outro escritor)
+exit=1 (esperado ≠0)
+      Tests  1 failed | 15 passed (16)
+ FAIL  |produto| lib/confirmacao-por-mensagem/desvio.test.ts > a escrita da anotação é condicional e preserva o resto do `metadata` > mescla a chave no que foi lido e condiciona no `metadata` lido e na chave ausente
+
+## 5. a ingestão deixar de passar o remetente
+exit=1 (esperado ≠0)
+      Tests  2 failed | 3 passed (5)
+ FAIL  |produto| lib/waha/ingest-remetente.test.ts > a ingestão entrega o remetente ao pós-entrada > @lid: o número do evento vai junto
+ FAIL  |produto| lib/waha/ingest-remetente.test.ts > a ingestão entrega o remetente ao pós-entrada > mensagem encaminhada: `remetente.encaminhada` e a sessão
+
+## 6. o celular usar o balde da consulta de assinaturas
+exit=1 (esperado ≠0)
+      Tests  1 failed | 21 passed (22)
+ FAIL  |produto| app/api/v1/parceiro/celular/route.test.ts > a porta: chave, proxy e limite (critério 258) > a 61ª chamada no minuto → 429; a consulta de assinaturas continua respondendo no mesmo minuto
+
+## 7. aceitar qualquer 8 caracteres depois da frase
+exit=1 (esperado ≠0)
+      Tests  2 failed | 13 passed (15)
+ FAIL  |produto| lib/confirmacao-por-mensagem/regra.test.ts > tokenDaMensagem — o código depois da frase (critério 253) > frase repetida: a primeira ocorrência seguida de código válido vence
+ FAIL  |produto| lib/confirmacao-por-mensagem/regra.test.ts > tokenDaMensagem — o código depois da frase (critério 253) > menos de 8 caracteres válidos depois da frase → nada
+

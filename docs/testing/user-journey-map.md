@@ -4924,3 +4924,19 @@ Spec: `tests/e2e/sidebar-scroll-lock.spec.ts`, incluída na parte 8 do CI.
 ### [P1] Número sem WhatsApp ao iniciar conversa
 
 `tests/e2e/numero-sem-whatsapp.spec.ts`: Inbox → Iniciar conversa → telefone sintético → recusa legível antes de criar conversa. Em conversa legada, envio fica failed com motivo visível e natureza permanente; consulta inconclusiva continua permitindo envio. Supabase real do baseline e servidor HTTP simulado local, sem consulta de números nem envio no WhatsApp real. Evidências em evidence/numero-sem-whatsapp/.
+
+## J81 — Número e frase da confirmação de telefone por mensagem recebida (v1.2.1) `[P2]`
+
+Quem administra o servidor abre Cobrança › Outro sistema e, no quadro "Confirmação do celular por
+mensagem", escolhe o número que recebe a mensagem de confirmação (só os conectados por QR code,
+agrupados por empresa, com o estado da conexão) e a frase. Spec:
+`tests/e2e/confirmacao-por-mensagem.spec.ts`, 3 testes, banco local atualizado pelo baseline +
+`next start` (build de `feat/v121-celular-whatsapp`), envs opcionais ausentes. Evidência em
+`evidence/v121-confirmacao-por-mensagem/`.
+
+| # | Jornada | Status |
+|---|---|---|
+| J81.1 | Com o recurso desligado, o quadro avisa e aponta Sistema; `GET /api/v1/parceiro/celular` responde `null` | **PASS** — local, 08/12/2026. Evidência: `evidence/v121-confirmacao-por-mensagem/1-recurso-desligado.png` |
+| J81.2 | Ligado: o seletor agrupa por empresa com o estado; escolher número e frase grava a linha da instalação, audita `platform.numero_de_confirmacao_alterado` (sem o telefone) e a rota passa a responder o número; recarregar mostra o gravado | **PASS** — local, 08/12/2026. Evidência: `evidence/v121-confirmacao-por-mensagem/2-numero-e-frase-salvos.png`, `evidence/v121-confirmacao-por-mensagem/2b-aba-outro-sistema-inteira.png` |
+| J81.3 | Sessão parada: a tela diz o estado e que o outro sistema recebe que não há número; a rota responde `null` | **PASS** — local, 08/12/2026. Evidência: `evidence/v121-confirmacao-por-mensagem/3-sessao-parada.png` |
+| J81.4 | A mensagem de verdade chegando ao chip e sendo reconhecida | **NÃO MEDIDO** aqui — é o critério 269, em produção, depois do deploy (o chip é conectado pelo Luciano). Pela entrada inteira com o desvio de verdade: `tests/unit/confirmacao-por-mensagem-na-entrada.test.ts` |

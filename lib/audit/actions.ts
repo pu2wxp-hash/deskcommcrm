@@ -1809,6 +1809,10 @@ export const AUDIT_ACTIONS = [
   "platform.consulta_assinaturas_desligada",
   /** O provedor do pacote (`custom:<slug>`) que decide de onde vem o sujeito. */
   "platform.consulta_assinaturas_provedor_definido",
+  // Confirmação de telefone por mensagem recebida (Cobrança › Outro sistema): o número
+  // (sessão e organização) e a frase escolhidos. Metadata leva só os ids e o que mudou,
+  // nunca o número de telefone.
+  "platform.numero_de_confirmacao_alterado",
   // Chat no site (Spec 36, F1): a conexão de chat criada, editada e com a chave pública
   // girada. Metadata leva só o canal e, na edição, os NOMES dos campos alterados.
   "channel.webchat_created",

@@ -16,6 +16,8 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { atenderConfirmacaoPorMensagem } from "@/lib/confirmacao-por-mensagem/desvio";
+import type { RemetenteDoEvento } from "@/lib/confirmacao-por-mensagem/regra";
 import { moduloLigadoComMemo, type ModuloOpcional } from "@/lib/instalacao/modulos";
 import { atenderOuvidoriaNoWhatsApp, portasDaOuvidoria } from "@/lib/ouvidoria/whatsapp";
 
@@ -25,6 +27,10 @@ export interface MensagemDeEntrada {
   contactId: string;
   messageId: string | null;
   texto: string | null;
+  /** A sessão do canal que recebeu (opcional: quem não precisa, ignora). */
+  channelSessionId?: string;
+  /** Quem mandou, pelo próprio evento. Só o WAHA preenche; ausente nos outros canais. */
+  remetente?: RemetenteDoEvento;
 }
 
 export interface DesvioDaEntrada {
@@ -38,6 +44,13 @@ export const DESVIOS_DA_ENTRADA: readonly DesvioDaEntrada[] = [
     modulo: "ouvidoria",
     atender: (admin, mensagem) =>
       atenderOuvidoriaNoWhatsApp(admin, mensagem, portasDaOuvidoria(admin, mensagem)),
+  },
+  // A mensagem com o código de confirmação de telefone de um sistema integrado
+  // pela chave da instalação: anotada, sem card, sem atendimento, e a conversa
+  // volta a ficar encerrada (`lib/confirmacao-por-mensagem/desvio.ts`).
+  {
+    modulo: "confirmacao_por_mensagem",
+    atender: (admin, mensagem) => atenderConfirmacaoPorMensagem(admin, mensagem),
   },
 ];
 
